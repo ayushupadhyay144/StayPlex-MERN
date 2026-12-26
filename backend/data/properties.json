@@ -1,0 +1,1044 @@
+[
+  {
+    "title": "Gomti Courtyard Hotel",
+    "description": "A calm courtyard hotel a short drive from Hazratganj, with airy rooms opening onto a sandstone verandah.",
+    "category": "hotel",
+    "stay_type": "short",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Hazratganj",
+    "pincode": "226001",
+    "address": "Near Hazratganj Crossing",
+    "lat": 26.8467,
+    "lng": 80.9462,
+    "price": 2400,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 12,
+    "max_guests": 3,
+    "amenities": [
+      "wifi",
+      "ac",
+      "parking",
+      "food",
+      "attached_bathroom",
+      "family_friendly",
+      "power_backup"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "family"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 1 PM, check-out by 11 AM. Valid photo ID required for every guest.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "07441371-899a-5584-b63b-edf10448636a"
+  },
+  {
+    "title": "Connaught Circle Business Hotel",
+    "description": "Compact, well-kept rooms within walking distance of the metro, suited to short work trips.",
+    "category": "hotel",
+    "stay_type": "short",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Connaught Place",
+    "pincode": "110001",
+    "address": "Outer Circle, Connaught Place",
+    "lat": 28.6315,
+    "lng": 77.2167,
+    "price": 1850,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 20,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "ac",
+      "food",
+      "attached_bathroom",
+      "laundry",
+      "power_backup"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "professional"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 12 PM, check-out by 11 AM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "aa693489-0c8d-5a69-a6de-986367c76457"
+  },
+  {
+    "title": "Marine Drive Sea-View Hotel",
+    "description": "Sea-facing rooms above the promenade with breakfast included.",
+    "category": "hotel",
+    "stay_type": "short",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "locality": "Marine Drive",
+    "pincode": "400020",
+    "address": "Netaji Subhash Chandra Bose Road",
+    "lat": 18.944,
+    "lng": 72.8237,
+    "price": 6200,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 8,
+    "max_guests": 3,
+    "amenities": [
+      "wifi",
+      "ac",
+      "food",
+      "attached_bathroom",
+      "gym",
+      "family_friendly",
+      "power_backup"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "family",
+      "luxury"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 2 PM, check-out by 11 AM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "ae0b0f0e-b982-51d5-81c1-e40b3044466b"
+  },
+  {
+    "title": "Pink City Haveli Stay",
+    "description": "A restored haveli near Hawa Mahal with hand-painted rooms and a rooftop restaurant.",
+    "category": "hotel",
+    "stay_type": "short",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Johari Bazaar",
+    "pincode": "302003",
+    "address": "Near Hawa Mahal",
+    "lat": 26.9239,
+    "lng": 75.8267,
+    "price": 3100,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 10,
+    "max_guests": 3,
+    "amenities": [
+      "wifi",
+      "ac",
+      "food",
+      "attached_bathroom",
+      "family_friendly",
+      "parking"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "family"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 1 PM, check-out by 11 AM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "bc3d04a3-b0d7-5794-9389-c36b490af840"
+  },
+  {
+    "title": "Candolim Palms Resort",
+    "description": "Pool villas among coconut palms, ten minutes on foot from Candolim beach.",
+    "category": "resort",
+    "stay_type": "short",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Candolim",
+    "pincode": "403515",
+    "address": "Candolim Beach Road",
+    "lat": 15.518,
+    "lng": 73.7626,
+    "price": 7800,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 6,
+    "max_guests": 4,
+    "amenities": [
+      "wifi",
+      "ac",
+      "pool",
+      "parking",
+      "food",
+      "attached_bathroom",
+      "family_friendly",
+      "gym"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "family",
+      "luxury"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 2 PM, check-out by 11 AM. Pool open 7 AM to 8 PM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "750e0ea9-49ee-5f17-bd56-98090cc72b9e"
+  },
+  {
+    "title": "Assagao Hillside Villa",
+    "description": "A private three-bedroom villa with a plunge pool and a caretaker on site.",
+    "category": "villa",
+    "stay_type": "short",
+    "city": "Goa",
+    "state": "Goa",
+    "locality": "Assagao",
+    "pincode": "403507",
+    "address": "Assagao Hill Road",
+    "lat": 15.594,
+    "lng": 73.774,
+    "price": 14500,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 1,
+    "max_guests": 8,
+    "amenities": [
+      "wifi",
+      "ac",
+      "pool",
+      "parking",
+      "kitchen",
+      "pet_friendly",
+      "family_friendly"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "family",
+      "luxury"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "No loud music after 10 PM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "1e918d89-82dc-5dd9-b419-6d4bc4bcb3e2"
+  },
+  {
+    "title": "Rajpur Road Pine Homestay",
+    "description": "A family-run homestay with home-cooked meals and views towards Mussoorie.",
+    "category": "homestay",
+    "stay_type": "short",
+    "city": "Dehradun",
+    "state": "Uttarakhand",
+    "locality": "Rajpur Road",
+    "pincode": "248009",
+    "address": "Upper Rajpur Road",
+    "lat": 30.383,
+    "lng": 78.09,
+    "price": 2200,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 4,
+    "max_guests": 3,
+    "amenities": [
+      "wifi",
+      "parking",
+      "food",
+      "attached_bathroom",
+      "family_friendly",
+      "pet_friendly"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "family"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 12 PM. Meals served with the host family.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "279e3b46-9aad-52b1-b85b-924a2c6461aa"
+  },
+  {
+    "title": "Assi Ghat Guest House",
+    "description": "Simple rooms a two-minute walk from the ghats, with a terrace for the morning aarti.",
+    "category": "guest_house",
+    "stay_type": "short",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "locality": "Assi Ghat",
+    "pincode": "221005",
+    "address": "Assi Ghat Road",
+    "lat": 25.288,
+    "lng": 83.006,
+    "price": 1400,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 7,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "ac",
+      "attached_bathroom",
+      "food"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "budget"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 12 PM, check-out by 10 AM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "cc81ffbb-c231-5fbb-8977-919fa31ac145"
+  },
+  {
+    "title": "Sector 17 Service Apartment",
+    "description": "A one-bedroom serviced apartment with a kitchenette and weekly housekeeping.",
+    "category": "service_apartment",
+    "stay_type": "short",
+    "city": "Chandigarh",
+    "state": "Chandigarh",
+    "locality": "Sector 17",
+    "pincode": "160017",
+    "address": "Sector 17-C",
+    "lat": 30.741,
+    "lng": 76.782,
+    "price": 3400,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 5,
+    "max_guests": 3,
+    "amenities": [
+      "wifi",
+      "ac",
+      "kitchen",
+      "parking",
+      "laundry",
+      "attached_bathroom",
+      "family_friendly"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "professional",
+      "family"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 1 PM, check-out by 11 AM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "4eed2875-f02a-5e29-846a-725710f7beb7"
+  },
+  {
+    "title": "Park Street Heritage Hotel",
+    "description": "Period rooms in a colonial-era building on Park Street.",
+    "category": "hotel",
+    "stay_type": "short",
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "locality": "Park Street",
+    "pincode": "700016",
+    "address": "Park Street",
+    "lat": 22.553,
+    "lng": 88.352,
+    "price": 2900,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 14,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "ac",
+      "food",
+      "attached_bathroom",
+      "laundry"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "family"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Check-in from 12 PM, check-out by 11 AM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "cc72f4c6-dbb3-5a1b-9eb5-d100efa7b69f"
+  },
+  {
+    "title": "Backpackers Nest Hostel",
+    "description": "Bunk dorms with privacy curtains, lockers and a shared kitchen near the old city.",
+    "category": "hostel",
+    "stay_type": "short",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "locality": "Bani Park",
+    "pincode": "302016",
+    "address": "Bani Park",
+    "lat": 26.93,
+    "lng": 75.79,
+    "price": 650,
+    "security_deposit": 0,
+    "maintenance": 0,
+    "total_units": 24,
+    "max_guests": 1,
+    "amenities": [
+      "wifi",
+      "ac",
+      "kitchen",
+      "laundry"
+    ],
+    "gender_pref": "coliving",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "budget",
+      "student"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Price is per bed, per night. Quiet hours after 11 PM.",
+    "cancellation_policy": "Free cancellation until the day before check-in.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "542a839a-fc83-52d9-b757-c2d5e8affe1e"
+  },
+  {
+    "title": "Gomti Nagar Boys PG",
+    "description": "Twin-sharing rooms with three meals a day, close to coaching centres in Gomti Nagar.",
+    "category": "pg",
+    "stay_type": "long",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Gomti Nagar",
+    "pincode": "226010",
+    "address": "Vibhuti Khand, Gomti Nagar",
+    "lat": 26.86,
+    "lng": 81.0,
+    "price": 5500,
+    "security_deposit": 5500,
+    "maintenance": 0,
+    "total_units": 10,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "food",
+      "laundry",
+      "attached_bathroom",
+      "power_backup"
+    ],
+    "gender_pref": "boys",
+    "occupancy": [
+      "double",
+      "triple"
+    ],
+    "furnishing": "furnished",
+    "suited_for": [
+      "student",
+      "budget"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Gate closes at 10:30 PM. No smoking inside rooms.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "26fe1feb-e59d-5b10-a1f3-2ac020ad7070"
+  },
+  {
+    "title": "Aliganj Girls PG",
+    "description": "A secure girls PG with a warden, home-style food and single or twin rooms.",
+    "category": "pg",
+    "stay_type": "long",
+    "city": "Lucknow",
+    "state": "Uttar Pradesh",
+    "locality": "Aliganj",
+    "pincode": "226024",
+    "address": "Sector H, Aliganj",
+    "lat": 26.897,
+    "lng": 80.944,
+    "price": 6500,
+    "security_deposit": 6500,
+    "maintenance": 0,
+    "total_units": 8,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "food",
+      "laundry",
+      "ac",
+      "attached_bathroom",
+      "power_backup"
+    ],
+    "gender_pref": "girls",
+    "occupancy": [
+      "single",
+      "double"
+    ],
+    "furnishing": "furnished",
+    "suited_for": [
+      "student"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Visitors allowed in the common area until 8 PM.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "721cb1c0-e823-5ad7-8fd8-84a83d822063"
+  },
+  {
+    "title": "Koramangala Co-living PG",
+    "description": "Co-living rooms with housekeeping, high-speed Wi-Fi and a shared work lounge.",
+    "category": "pg",
+    "stay_type": "long",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Koramangala",
+    "pincode": "560034",
+    "address": "5th Block, Koramangala",
+    "lat": 12.9352,
+    "lng": 77.6245,
+    "price": 13500,
+    "security_deposit": 27000,
+    "maintenance": 0,
+    "total_units": 15,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "food",
+      "laundry",
+      "ac",
+      "attached_bathroom",
+      "gym",
+      "power_backup"
+    ],
+    "gender_pref": "coliving",
+    "occupancy": [
+      "single",
+      "double"
+    ],
+    "furnishing": "furnished",
+    "suited_for": [
+      "professional"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "No loud music after 10 PM.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "0c9b3da3-4538-5ec5-a824-041b8683a342"
+  },
+  {
+    "title": "Sector 62 Girls PG",
+    "description": "Triple and twin rooms near the Sector 62 metro and IT offices.",
+    "category": "pg",
+    "stay_type": "long",
+    "city": "Noida",
+    "state": "Uttar Pradesh",
+    "locality": "Sector 62",
+    "pincode": "201309",
+    "address": "Sector 62",
+    "lat": 28.627,
+    "lng": 77.365,
+    "price": 8000,
+    "security_deposit": 8000,
+    "maintenance": 0,
+    "total_units": 12,
+    "max_guests": 3,
+    "amenities": [
+      "wifi",
+      "food",
+      "laundry",
+      "ac",
+      "power_backup"
+    ],
+    "gender_pref": "girls",
+    "occupancy": [
+      "double",
+      "triple"
+    ],
+    "furnishing": "furnished",
+    "suited_for": [
+      "student",
+      "professional"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Gate closes at 10 PM.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "44b83089-4d3c-5f3d-8bba-b05532c8bf4e"
+  },
+  {
+    "title": "Single Room near Kanpur University",
+    "description": "A furnished single room with attached bathroom in a family home.",
+    "category": "room",
+    "stay_type": "long",
+    "city": "Kanpur",
+    "state": "Uttar Pradesh",
+    "locality": "Kalyanpur",
+    "pincode": "208017",
+    "address": "Kalyanpur",
+    "lat": 26.5,
+    "lng": 80.25,
+    "price": 4200,
+    "security_deposit": 4200,
+    "maintenance": 0,
+    "total_units": 2,
+    "max_guests": 1,
+    "amenities": [
+      "wifi",
+      "attached_bathroom",
+      "power_backup"
+    ],
+    "gender_pref": "any",
+    "occupancy": [
+      "single"
+    ],
+    "furnishing": "furnished",
+    "suited_for": [
+      "student",
+      "budget"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "No cooking in the room.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "3d9a92f3-2999-5534-893f-b49e7fe7d50f"
+  },
+  {
+    "title": "Kothrud Shared Room",
+    "description": "A twin-sharing room in a 2BHK with shared kitchen, ten minutes from Karve Road.",
+    "category": "shared_room",
+    "stay_type": "long",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "locality": "Kothrud",
+    "pincode": "411038",
+    "address": "Kothrud",
+    "lat": 18.5074,
+    "lng": 73.8077,
+    "price": 5200,
+    "security_deposit": 10000,
+    "maintenance": 500,
+    "total_units": 2,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "kitchen",
+      "laundry",
+      "parking"
+    ],
+    "gender_pref": "boys",
+    "occupancy": [
+      "double"
+    ],
+    "furnishing": "semi_furnished",
+    "suited_for": [
+      "student",
+      "budget"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Shared cleaning rota.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "534d8483-bcd3-58c5-9ea2-50d794eb0224"
+  },
+  {
+    "title": "Whitefield 2BHK Apartment",
+    "description": "A furnished 2BHK in a gated society with gym and pool, close to ITPL.",
+    "category": "flat",
+    "stay_type": "long",
+    "city": "Bengaluru",
+    "state": "Karnataka",
+    "locality": "Whitefield",
+    "pincode": "560066",
+    "address": "ITPL Main Road",
+    "lat": 12.9698,
+    "lng": 77.75,
+    "price": 32000,
+    "security_deposit": 96000,
+    "maintenance": 3500,
+    "total_units": 1,
+    "max_guests": 4,
+    "amenities": [
+      "wifi",
+      "ac",
+      "parking",
+      "kitchen",
+      "gym",
+      "pool",
+      "family_friendly",
+      "power_backup",
+      "attached_bathroom"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "professional",
+      "family"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Society rules apply. No commercial use.",
+    "cancellation_policy": "Two months notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": true,
+    "is_demo": true,
+    "id": "c84d0d54-14fa-586f-a3ad-8efe8b5ed676"
+  },
+  {
+    "title": "Gachibowli 1BHK Flat",
+    "description": "A semi-furnished 1BHK near the Financial District, suited to a working couple.",
+    "category": "flat",
+    "stay_type": "long",
+    "city": "Hyderabad",
+    "state": "Telangana",
+    "locality": "Gachibowli",
+    "pincode": "500032",
+    "address": "Gachibowli",
+    "lat": 17.4401,
+    "lng": 78.3489,
+    "price": 19000,
+    "security_deposit": 38000,
+    "maintenance": 1500,
+    "total_units": 1,
+    "max_guests": 2,
+    "amenities": [
+      "parking",
+      "kitchen",
+      "attached_bathroom",
+      "power_backup",
+      "pet_friendly"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "semi_furnished",
+    "suited_for": [
+      "professional"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Society rules apply.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "712711e0-adea-50bf-b88a-e4be54ead40d"
+  },
+  {
+    "title": "DLF Phase 3 Studio Flat",
+    "description": "A compact furnished studio five minutes from the Rapid Metro.",
+    "category": "flat",
+    "stay_type": "long",
+    "city": "Gurugram",
+    "state": "Haryana",
+    "locality": "DLF Phase 3",
+    "pincode": "122002",
+    "address": "U Block, DLF Phase 3",
+    "lat": 28.494,
+    "lng": 77.094,
+    "price": 21000,
+    "security_deposit": 42000,
+    "maintenance": 1000,
+    "total_units": 3,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "ac",
+      "kitchen",
+      "attached_bathroom",
+      "power_backup",
+      "laundry"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "furnished",
+    "suited_for": [
+      "professional"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "No parties.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "e7278df6-dd55-55c4-bf94-4e944b738f48"
+  },
+  {
+    "title": "Satellite 3BHK Family Apartment",
+    "description": "An unfurnished 3BHK with two balconies in a quiet residential society.",
+    "category": "flat",
+    "stay_type": "long",
+    "city": "Ahmedabad",
+    "state": "Gujarat",
+    "locality": "Satellite",
+    "pincode": "380015",
+    "address": "Satellite Road",
+    "lat": 23.03,
+    "lng": 72.517,
+    "price": 26000,
+    "security_deposit": 52000,
+    "maintenance": 2500,
+    "total_units": 1,
+    "max_guests": 6,
+    "amenities": [
+      "parking",
+      "kitchen",
+      "attached_bathroom",
+      "family_friendly",
+      "power_backup"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "unfurnished",
+    "suited_for": [
+      "family"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Families preferred.",
+    "cancellation_policy": "Two months notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "70013e31-18e2-5af3-b8f0-238025e968ac"
+  },
+  {
+    "title": "Adyar Independent House",
+    "description": "A two-storey independent house with a small garden and covered parking.",
+    "category": "house",
+    "stay_type": "long",
+    "city": "Chennai",
+    "state": "Tamil Nadu",
+    "locality": "Adyar",
+    "pincode": "600020",
+    "address": "Gandhi Nagar, Adyar",
+    "lat": 13.0067,
+    "lng": 80.257,
+    "price": 45000,
+    "security_deposit": 180000,
+    "maintenance": 0,
+    "total_units": 1,
+    "max_guests": 7,
+    "amenities": [
+      "parking",
+      "kitchen",
+      "attached_bathroom",
+      "family_friendly",
+      "pet_friendly"
+    ],
+    "gender_pref": "any",
+    "occupancy": [],
+    "furnishing": "semi_furnished",
+    "suited_for": [
+      "family",
+      "luxury"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Garden upkeep by tenant.",
+    "cancellation_policy": "Two months notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "8c43bb12-d98f-56e9-9ae1-c0198dc315a9"
+  },
+  {
+    "title": "North Campus Student Hostel",
+    "description": "A student hostel with mess, study hall and laundry near Delhi University.",
+    "category": "hostel",
+    "stay_type": "long",
+    "city": "Delhi",
+    "state": "Delhi",
+    "locality": "Kamla Nagar",
+    "pincode": "110007",
+    "address": "Kamla Nagar",
+    "lat": 28.682,
+    "lng": 77.205,
+    "price": 9000,
+    "security_deposit": 9000,
+    "maintenance": 0,
+    "total_units": 30,
+    "max_guests": 3,
+    "amenities": [
+      "wifi",
+      "food",
+      "laundry",
+      "power_backup"
+    ],
+    "gender_pref": "boys",
+    "occupancy": [
+      "double",
+      "triple"
+    ],
+    "furnishing": "furnished",
+    "suited_for": [
+      "student"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Mess timings are fixed. Gate closes at 10 PM.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "4606887a-fbe5-59f7-a91f-88eb1ebdf9de"
+  },
+  {
+    "title": "Salt Lake Working Women Hostel",
+    "description": "Single and twin rooms with meals for working women in Sector V.",
+    "category": "hostel",
+    "stay_type": "long",
+    "city": "Kolkata",
+    "state": "West Bengal",
+    "locality": "Salt Lake",
+    "pincode": "700091",
+    "address": "Sector V, Salt Lake",
+    "lat": 22.576,
+    "lng": 88.433,
+    "price": 7500,
+    "security_deposit": 7500,
+    "maintenance": 0,
+    "total_units": 18,
+    "max_guests": 2,
+    "amenities": [
+      "wifi",
+      "food",
+      "laundry",
+      "ac",
+      "attached_bathroom"
+    ],
+    "gender_pref": "girls",
+    "occupancy": [
+      "single",
+      "double"
+    ],
+    "furnishing": "furnished",
+    "suited_for": [
+      "professional"
+    ],
+    "images": [
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=1200&auto=format&fit=crop"
+    ],
+    "house_rules": "Gate closes at 10:30 PM.",
+    "cancellation_policy": "One month notice before moving out.",
+    "status": "approved",
+    "is_verified": false,
+    "is_featured": false,
+    "is_demo": true,
+    "id": "df40d336-02e6-58e3-a18f-b96c399d1c1b"
+  }
+]

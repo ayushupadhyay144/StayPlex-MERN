@@ -1,0 +1,10 @@
+import 'dotenv/config';
+import mongoose from 'mongoose';
+import {User} from './models.js';
+const email=process.argv[2]?.toLowerCase();
+if(!email||!process.env.MONGODB_URI)throw Error('Usage: npm run admin -- verified-email@example.com (requires MongoDB)');
+await mongoose.connect(process.env.MONGODB_URI);
+const r=await User.updateOne({email},{$addToSet:{roles:'admin'}});
+await mongoose.disconnect();
+if(!r.matchedCount)throw Error('No verified account found. Register and verify first.');
+console.log('Admin role granted by local server operator.');

@@ -1,0 +1,26 @@
+[
+  {
+    "code": "FIRSTSTAY",
+    "description": "10% off your first hotel booking",
+    "discount_type": "percent",
+    "value": 10,
+    "min_amount": 1500,
+    "max_discount": 1000,
+    "first_booking_only": true,
+    "expires_at": null,
+    "id": "3f6467f2-18ff-588b-81ec-08ae40905b78",
+    "active": true
+  },
+  {
+    "code": "WEEKEND500",
+    "description": "₹500 off bookings of ₹5,000 or more",
+    "discount_type": "fixed",
+    "value": 500,
+    "min_amount": 5000,
+    "max_discount": null,
+    "first_booking_only": false,
+    "expires_at": null,
+    "id": "5bc754d7-da43-5180-9d66-2722cb434576",
+    "active": true
+  }
+]
