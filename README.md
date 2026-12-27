@@ -2,6 +2,13 @@
 
 ### Find Your Stay. Anywhere in India.
 
+## Live Website
+
+[Visit StayPlex](https://stayplex-mern.onrender.com)
+
+Hosted on Render with MongoDB Atlas, Cloudinary and Brevo.
+The free hosting instance may take a minute to wake up.
+
 StayPlex is a full-stack accommodation booking and rental
 management platform built using the MERN stack.
 
