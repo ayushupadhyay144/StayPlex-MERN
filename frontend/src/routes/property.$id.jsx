@@ -1,4 +1,5 @@
 import ContactOwner from '@/components/site/ContactOwner';
+import PropertyReviews from '@/components/site/PropertyReviews';
 import { useParams } from "@/lib/router";
 import { Link } from "@/lib/router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { LazyMap } from "@/components/site/LazyMap";
 import { PropertyCard } from "@/components/site/PropertyCard";
 import { BookingPanel, RentalPanel } from "@/components/site/RequestPanels";
-import { useAppState, useWishlist } from "@/lib/app-state";
+import { useAppState, useWishlist, useUser } from "@/lib/app-state";
 import { AMENITY_LABELS, CATEGORY_LABELS, FURNISHING_LABELS, GENDER_LABELS, OCCUPANCY_LABELS } from "@/lib/catalog";
 import { propertyQuery, similarQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ function PropertyPage() {
     const similar = useQuery(similarQuery(p));
     const { ids, toggle } = useWishlist();
     const { compare, toggleCompare } = useAppState();
+    const { user } = useUser();
     const [img, setImg] = useState(0);
     const saved = ids.includes(p.id);
     const short = p.stay_type === "short";
@@ -101,10 +103,13 @@ function PropertyPage() {
             <p className="mb-4 mt-2 text-sm text-muted-foreground">{p.locality}, {p.city} {p.pincode}</p>
             <LazyMap properties={[p]} className="h-80"/>
           </section>
-          <section>
-            <h2 className="text-xl font-semibold">Reviews</h2>
-            <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground"><Users className="size-4"/>No reviews yet. StayPlex never shows made-up ratings.</p>
-          </section>
+          {p.status === 'approved' && !p.is_demo && (
+    <PropertyReviews
+        key={`${p.id}:${user?.id || 'guest'}`}
+        propertyId={p.id}
+        user={user}
+    />
+)}
           <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
             <Link to="/help" search={{ about: p.title }}><Flag />Report this listing</Link>
           </Button>

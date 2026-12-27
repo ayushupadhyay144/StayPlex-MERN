@@ -1,3 +1,4 @@
+import AccountProfile from '@/components/site/AccountProfile';
 import StayPlexAssistant from './components/site/StayPlexAssistant';
 import Messages from './routes/messages';
 import React,{Suspense} from 'react';
@@ -158,7 +159,15 @@ function Account() {
                     <div className="-mt-10 px-5 pb-6">
 
                         <div className="flex size-20 items-center justify-center rounded-full border-4 border-card bg-primary text-2xl font-bold text-primary-foreground shadow-lg">
-                            {initials}
+                           {user.avatar_url ? (
+    <img
+        src={user.avatar_url}
+        alt="Profile photo"
+        className="size-full rounded-full object-cover"
+    />
+) : (
+    initials
+)}
                         </div>
 
                         <h2 className="mt-4 break-words text-xl font-bold">
@@ -207,47 +216,7 @@ function Account() {
 
                 <div className="min-w-0 space-y-6">
 
-                    <section className="rounded-2xl border bg-card p-5 sm:p-6">
-
-                        <h2 className="mb-5 text-xl font-semibold">
-                            Personal Information
-                        </h2>
-
-                        <div className="grid gap-5 sm:grid-cols-2">
-
-                            <div>
-                                <p className="text-sm text-muted-foreground">
-                                    Full name
-                                </p>
-
-                                <p className="mt-1 break-words font-medium">
-                                    {user.name}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className="text-sm text-muted-foreground">
-                                    Email address
-                                </p>
-
-                                <p className="mt-1 break-all font-medium">
-                                    {user.email}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className="text-sm text-muted-foreground">
-                                    Mobile number
-                                </p>
-
-                                <p className="mt-1 font-medium">
-                                    {user.phone || 'Not provided'}
-                                </p>
-                            </div>
-
-                        </div>
-
-                    </section>
+                    <AccountProfile />
 
                     <section className="rounded-2xl border bg-card p-5 sm:p-6">
 

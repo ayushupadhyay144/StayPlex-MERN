@@ -39,4 +39,48 @@ export function uploadImage(buffer) {
         stream.end(buffer);
     });
 }
+export function uploadAvatar(buffer) {
+
+    return new Promise((resolve, reject) => {
+
+        const stream = cloudinary.uploader.upload_stream(
+            {
+                asset_folder: 'stayplex/profiles',
+                resource_type: 'image',
+
+                allowed_formats: [
+                    'jpg',
+                    'jpeg',
+                    'png',
+                    'webp'
+                ],
+
+                transformation: [
+                    {
+                        width: 400,
+                        height: 400,
+                        crop: 'fill',
+                        gravity: 'auto',
+                        quality: 'auto'
+                    }
+                ]
+            },
+
+            (error, result) => {
+
+                if (error) {
+                    return reject(error);
+                }
+
+                resolve({
+                    url: result.secure_url,
+                    publicId: result.public_id
+                });
+            }
+        );
+
+        stream.end(buffer);
+    });
+}
+
 export default cloudinary;

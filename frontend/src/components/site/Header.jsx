@@ -36,7 +36,15 @@ function UserMenu() {
   return (<DropdownMenu>
     <DropdownMenuTrigger asChild>
       <button type="button" aria-label="Account menu" className="flex size-9 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-        {user.image ? <img src={user.image} alt="" className="size-full object-cover" /> : label.slice(0, 1).toUpperCase()}
+       {user.avatar_url ? (
+    <img
+        src={user.avatar_url}
+        alt=""
+        className="size-full object-cover"
+    />
+) : (
+    label.slice(0, 1).toUpperCase()
+)}
       </button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-60">

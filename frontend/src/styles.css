@@ -200,3 +200,44 @@
   }
 }
 .hero-photo-fallback {background:linear-gradient(120deg,#163b38,#315955)}
+
+/* Modern file upload fields */
+
+input[type="file"] {
+    width: 100%;
+    height: auto;
+    min-height: 48px;
+    padding: 5px;
+    border: 1px dashed currentColor;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+input[type="file"]::file-selector-button {
+    height: 36px;
+    margin-inline-end: 12px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+input[type="file"]::file-selector-button:hover {
+    background: #1d4ed8;
+}
+
+input[type="file"]:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+input[type="file"]:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+

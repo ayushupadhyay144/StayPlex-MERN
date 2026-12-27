@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { get } from '@/lib/api';
+import RentOnlinePayment from './RentOnlinePayment';
 
 const inr = amount =>
     new Intl.NumberFormat('en-IN', {
@@ -80,13 +81,12 @@ export default function CustomerTenantManagement() {
                                             Month {period.period_index + 1}
                                         </h4>
 
-                                        <span className={`text-sm capitalize ${
-                                            period.status === 'paid'
+                                        <span className={`text-sm capitalize ${period.status === 'paid'
                                                 ? 'text-green-600'
                                                 : period.status === 'overdue'
                                                     ? 'text-red-600'
                                                     : 'text-muted-foreground'
-                                        }`}>
+                                            }`}>
                                             {period.status}
                                         </span>
 
@@ -99,6 +99,12 @@ export default function CustomerTenantManagement() {
                                     <p className="text-lg font-semibold">
                                         {inr(period.amount_paise / 100)}
                                     </p>
+                                    {period.status !== 'paid' && (
+                                        <RentOnlinePayment
+                                            tenant={tenant}
+                                            period={period}
+                                        />
+                                    )}
 
                                     {period.status === 'paid' && (
 
@@ -108,17 +114,17 @@ export default function CustomerTenantManagement() {
                                                 Method: {period.method}
                                             </p>
 
-                                           <p className="break-all">
-    Receipt: {period.receipt_code}
-</p>
+                                            <p className="break-all">
+                                                Receipt: {period.receipt_code}
+                                            </p>
 
-<a
-    href={`/api/me/tenancies/${tenant.id}/payments/${period.period_index}/receipt`}
-    download
-    className="mt-3 inline-flex rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent"
->
-    Download Rent Receipt
-</a>
+                                            <a
+                                                href={`/api/me/tenancies/${tenant.id}/payments/${period.period_index}/receipt`}
+                                                download
+                                                className="mt-3 inline-flex rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent"
+                                            >
+                                                Download Rent Receipt
+                                            </a>
 
                                         </div>
 

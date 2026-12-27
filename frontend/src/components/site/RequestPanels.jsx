@@ -165,7 +165,7 @@ export function RentalPanel({ property: p }) {
         <Row label="Maintenance (monthly)" value={p.maintenance ? inr(p.maintenance) : "Included"}/>
         <Row label="Security deposit (refundable)" value={inr(p.security_deposit)}/>
         <Row label="Due at move-in" value={inr(p.price + p.maintenance + p.security_deposit)} strong/>
-        <p className="text-xs text-muted-foreground">Electricity and other usage charges are settled with the owner. You pay the owner directly; online rent payment is not available yet.</p>
+        <p className="text-xs text-muted-foreground">Electricity and other usage charges are settled with the owner. You pay the owner directly. Online UPI rent payments are available in My Rentals for accepted rental agreements with approved payment settings.</p>
       </div>
       {user ? (<>
           <div><Label htmlFor="r-name">Full name</Label><Input id="r-name" required minLength={2} maxLength={80} value={form.name} onChange={set("name")} autoComplete="name"/></div>

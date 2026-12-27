@@ -13,7 +13,49 @@ const base = {
     }
 };
 const define = (name, fields, indexes = []) => { const schema = new Schema({ ...base, ...fields }, { versionKey: false }); for (const [key, opts] of indexes) schema.index(key, opts); return mongoose.model(name, schema) };
-export const User = define('User', { name: String, email: { type: String, unique: true, required: true }, phone: { type: String, unique: true, required: true }, passwordHash: { type: String, required: true, select: false }, roles: { type: [String], default: ['customer'] }, sessionVersion: { type: Number, default: 0 } });
+export const User = define('User', {
+
+    name: String,
+
+    email: {
+        type: String,
+        unique: true,
+        required: true
+    },
+
+    phone: {
+        type: String,
+        unique: true,
+        required: true
+    },
+
+    passwordHash: {
+        type: String,
+        required: true,
+        select: false
+    },
+
+    avatar_url: {
+        type: String,
+        default: ''
+    },
+
+    avatar_public_id: {
+        type: String,
+        default: ''
+    },
+
+    roles: {
+        type: [String],
+        default: ['customer']
+    },
+
+    sessionVersion: {
+        type: Number,
+        default: 0
+    }
+
+});
 export const Pending = define('Pending', { name: String, email: { type: String, unique: true }, phone: String, passwordHash: String, emailHash: String, attempts: { type: Number, default: 0 }, expires: { type: Date, expires: 0 } });
 export const Reset = define('Reset', { email: { type: String, unique: true }, codeHash: String, attempts: { type: Number, default: 0 }, expires: { type: Date, expires: 0 } });
 export const Property = define('Property', {
@@ -335,7 +377,12 @@ export const RentalAgreement = define('RentalAgreement', {
         default: 'draft'
     },
 
-    responded_at: Date
+   rent_payment_revision: {
+    type: Number,
+    default: 0
+},
+
+responded_at: Date
 
 });
 
@@ -415,6 +462,266 @@ export const RentPayment = define('RentPayment', {
 }, [
     [
         { agreement_id: 1, period_index: 1 },
+        { unique: true }
+    ]
+]);
+
+export const RentPaymentRequest = define('RentPaymentRequest', {
+
+    agreement_id: {
+        type: String,
+        required: true
+    },
+
+    rental_id: {
+        type: String,
+        required: true
+    },
+
+    property_id: {
+        type: String,
+        required: true
+    },
+
+    owner_id: {
+        type: String,
+        required: true
+    },
+
+    user_id: {
+        type: String,
+        required: true
+    },
+
+    period_index: {
+        type: Number,
+        required: true,
+        min: 0,
+        max: 35,
+        validate: Number.isInteger
+    },
+
+    due_date: {
+        type: String,
+        required: true
+    },
+
+    amount_paise: {
+        type: Number,
+        required: true,
+        min: 1,
+        max: 2000000000,
+        validate: Number.isSafeInteger
+    },
+
+    currency: {
+        type: String,
+        default: 'INR'
+    },
+
+    payment_setting_id: {
+        type: String,
+        required: true
+    },
+
+    recipient_upi: {
+        type: String,
+        required: true
+    },
+
+    recipient_name: {
+        type: String,
+        required: true
+    },
+
+    utr: {
+        type: String,
+        unique: true,
+        sparse: true,
+        match: /^\d{12}$/
+    },
+
+    status: {
+        type: String,
+        enum: [
+            'awaiting_payment',
+            'submitted',
+            'verified',
+            'rejected',
+            'cancelled'
+        ],
+        default: 'awaiting_payment'
+    },
+
+    submitted_at: Date,
+
+    verified_at: Date,
+
+    verified_by: String,
+
+    verification_note: {
+        type: String,
+        maxlength: 500
+    },
+
+    rent_payment_id: String
+
+}, [
+    [
+        { agreement_id: 1, period_index: 1 },
+        { unique: true }
+    ],
+    [
+        { owner_id: 1, status: 1 },
+        {}
+    ]
+]);
+
+export const UpiReference = define('UpiReference', {
+
+    utr: {
+        type: String,
+        required: true,
+        unique: true,
+        match: /^\d{12}$/
+    },
+
+    source: {
+        type: String,
+        enum: [
+            'booking',
+            'rent_online',
+            'rent_manual'
+        ],
+        required: true
+    },
+
+    source_id: {
+        type: String,
+        required: true
+    }
+
+});
+
+export const PropertyReview = define('PropertyReview', {
+
+    property_id: {
+        type: String,
+        required: true
+    },
+
+    user_id: {
+        type: String,
+        required: true
+    },
+
+    source_type: {
+        type: String,
+        enum: ['booking', 'rental'],
+        required: true
+    },
+
+    source_id: {
+        type: String,
+        required: true
+    },
+
+    rating: {
+        type: Number,
+        required: true,
+        min: 1,
+        max: 5,
+        validate: Number.isInteger
+    },
+
+    comment: {
+        type: String,
+        required: true,
+        trim: true,
+        minlength: 10,
+        maxlength: 1000
+    },
+
+    status: {
+        type: String,
+        enum: ['pending', 'approved', 'rejected'],
+        default: 'pending'
+    },
+
+    admin_note: String,
+
+    reviewed_by: String,
+
+    reviewed_at: Date
+
+}, [
+    [
+        { property_id: 1, user_id: 1 },
+        { unique: true }
+    ],
+    [
+        { property_id: 1, status: 1 },
+        {}
+    ]
+]);
+
+export const Notification = define('Notification', {
+
+    user_id: {
+        type: String,
+        required: true
+    },
+
+    category: {
+        type: String,
+        enum: [
+            'booking',
+            'payment',
+            'rental',
+            'message',
+            'rent_reminder'
+        ],
+        required: true
+    },
+
+    title: {
+        type: String,
+        required: true,
+        maxlength: 120
+    },
+
+    message: {
+        type: String,
+        required: true,
+        maxlength: 500
+    },
+
+    link: {
+        type: String,
+        default: '/dashboard'
+    },
+
+    event_key: {
+        type: String,
+        required: true
+    },
+
+    read_at: {
+        type: Date,
+        default: null
+    }
+
+}, [
+    [
+        { user_id: 1, created_at: -1 },
+        {}
+    ],
+    [
+        { user_id: 1, read_at: 1 },
+        {}
+    ],
+    [
+        { user_id: 1, event_key: 1 },
         { unique: true }
     ]
 ]);

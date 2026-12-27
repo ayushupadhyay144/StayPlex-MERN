@@ -1,7 +1,14 @@
+import { Notification } from './models.js';
+import avatarCloudinary, { uploadAvatar } from './cloudinary.js';
+import { PropertyReview } from './models.js';
 import { fileURLToPath } from 'node:url';
 import { generateRentReceipt } from './rent-receipt.js';
 import { buildRentSchedule } from './rent-schedule.js';
-import { RentPayment } from './models.js';
+import {
+    RentPayment,
+    RentPaymentRequest,
+    UpiReference
+} from './models.js';
 import { RentalAgreement } from './models.js';
 import { Conversation, ChatMessage } from './models.js';
 import { sendStatusEmail } from './notifications.js';
@@ -52,11 +59,11 @@ if (Number.isInteger(proxyHops) && proxyHops > 0) {
 
 app.use(
 
- helmet({
-    referrerPolicy: {
-        policy: 'strict-origin-when-cross-origin'
-    },
-    contentSecurityPolicy: {
+    helmet({
+        referrerPolicy: {
+            policy: 'strict-origin-when-cross-origin'
+        },
+        contentSecurityPolicy: {
             directives: {
 
                 imgSrc: [
@@ -113,7 +120,14 @@ const route = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catc
 const fail = (msg, status = 400) => Object.assign(new Error(msg), { status });
 const requireDb = (req, res, next) => db ? next() : next(fail('Browse-only demo mode. Configure MongoDB and restart backend to use accounts and bookings.', 503));
 const auth = route(async (req, res, next) => { if (!db) throw fail('Database not configured', 503); let decoded; try { decoded = jwt.verify(req.cookies.stayplex, process.env.JWT_SECRET) } catch { throw fail('Sign in first', 401) } const u = await User.findOne({ id: decoded.sub }); if (!u || u.sessionVersion !== decoded.v) throw fail('Session expired', 401); req.user = u; next() });
-const publicUser = u => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, roles: u.roles });
+const publicUser = u => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    phone: u.phone,
+    roles: u.roles,
+    avatar_url: u.avatar_url || null
+});
 function session(res, u) { res.cookie('stayplex', jwt.sign({ sub: u.id, v: u.sessionVersion }, process.env.JWT_SECRET, { expiresIn: '8h' }), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 8 * 3600 * 1000 }); res.json(publicUser(u)) }
 const text = (max = 1000) => z.string().trim().min(1).max(max);
 const email = z.string().trim().email().max(254).transform(x => x.toLowerCase());
@@ -156,6 +170,63 @@ app.get('/api/health', (req, res) => res.json({ ok: true, mode: db ? 'mongodb' :
 app.get('/api/properties/home', route(async (req, res) => res.json(await props())));
 app.get('/api/properties/by-ids', route(async (req, res) => res.json((await props()).filter(p => String(req.query.ids || '').split(',').slice(0, 4).includes(p.id)))));
 app.get('/api/properties/:id/similar', route(async (req, res) => { const p = await prop(req.params.id); res.json((await props()).filter(x => x.id !== p.id && x.stay_type === p.stay_type).sort((a, b) => Number(b.city === p.city) - Number(a.city === p.city)).slice(0, 3)) }));
+// Public property reviews and ratings
+app.get('/api/properties/:id/reviews', route(async (req, res) => {
+
+    const propertyId = id.parse(req.params.id);
+
+    if (!db) {
+        return res.json({
+            average_rating: 0,
+            total_reviews: 0,
+            reviews: []
+        });
+    }
+
+    const property = await Property.exists({
+        id: propertyId,
+        status: 'approved'
+    });
+
+    if (!property) {
+        throw fail('Property not found', 404);
+    }
+
+    const filter = {
+        property_id: propertyId,
+        status: 'approved'
+    };
+
+    const [reviews, stats] = await Promise.all([
+
+        PropertyReview.find(filter)
+            .select('rating comment created_at -_id')
+            .sort({ created_at: -1 })
+            .limit(50)
+            .lean(),
+
+        PropertyReview.aggregate([
+            { $match: filter },
+            {
+                $group: {
+                    _id: null,
+                    average: { $avg: '$rating' },
+                    total: { $sum: 1 }
+                }
+            }
+        ])
+
+    ]);
+
+    res.json({
+        average_rating: Number(
+            (stats[0]?.average || 0).toFixed(1)
+        ),
+        total_reviews: stats[0]?.total || 0,
+        reviews
+    });
+
+}));
 app.get('/api/properties/:id', route(async (req, res) => res.json(await prop(req.params.id))));
 app.get('/api/properties', route(async (req, res) => res.json(search(await props(), req.query))));
 app.get('/api/coupons', route(async (req, res) => res.json((await coupons()).filter(c => !c.expires_at || new Date(c.expires_at) > new Date()))));
@@ -199,47 +270,99 @@ app.post('/api/auth/reset', requireDb, route(async (req, res) => { const v = par
 const quoteSchema = z.object({ _property_id: id, _check_in: date, _check_out: date, _rooms: int(1, 10), _coupon: z.string().max(30).optional() });
 async function makeQuote(v, user) { const p = await prop(v._property_id); const bookings = db ? await Booking.find({ property_id: p.id }).lean() : []; const first = !user || !await Booking.exists({ user_id: user.id, status: { $ne: 'cancelled' } }); return { p, q: quote(p, v, bookings, await coupons(), first) } }
 app.post('/api/bookings/quote', route(async (req, res) => { const v = parse(quoteSchema, req.body); res.json((await makeQuote(v)).q) }));
-app.use('/api/me', auth); app.post('/api/me/bookings/:id/payment/submit',
+app.use('/api/me', auth);
+
+app.post('/api/me/bookings/:id/payment/submit',
     route(async (req, res) => {
 
         const bookingId = id.parse(req.params.id);
 
         const v = parse(z.object({
+
             utr: z.string().trim().regex(
                 /^\d{12}$/,
                 'Enter a valid 12-digit UPI reference number'
             )
+
         }), req.body);
 
-        const payment = await Payment.findOneAndUpdate(
-            {
-                booking_id: bookingId,
-                user_id: req.user.id,
-                method: 'upi',
-                status: 'awaiting_payment'
-            },
-            {
-                $set: {
-                    utr: v.utr,
-                    status: 'submitted',
-                    submitted_at: new Date()
-                }
-            },
-            {
-                new: true,
-                runValidators: true
-            }
-        );
+        const dbSession = await mongoose.startSession();
 
-        if (!payment) {
-            throw fail('Payment is not available for submission', 409);
+        let result;
+
+        try {
+
+            await dbSession.withTransaction(async () => {
+
+                const rentRequest =
+                    await RentPaymentRequest.exists({
+                        utr: v.utr
+                    }).session(dbSession);
+
+                const recordedRent =
+                    await RentPayment.exists({
+                        method: 'upi',
+                        payment_reference: v.utr
+                    }).session(dbSession);
+
+                if (rentRequest || recordedRent) {
+                    throw fail(
+                        'Transaction reference already used',
+                        409
+                    );
+                }
+
+                const payment =
+                    await Payment.findOneAndUpdate(
+                        {
+                            booking_id: bookingId,
+                            user_id: req.user.id,
+                            method: 'upi',
+                            status: 'awaiting_payment'
+                        },
+                        {
+                            $set: {
+                                utr: v.utr,
+                                status: 'submitted',
+                                submitted_at: new Date()
+                            }
+                        },
+                        {
+                            returnDocument: 'after',
+                            runValidators: true,
+                            session: dbSession
+                        }
+                    );
+
+                if (!payment) {
+                    throw fail(
+                        'Payment is not available for submission',
+                        409
+                    );
+                }
+
+                await reserveUpiReference(
+                    v.utr,
+                    'booking',
+                    bookingId,
+                    dbSession
+                );
+
+                result = {
+                    id: payment.id,
+                    status: payment.status,
+                    message: 'Payment reference submitted for owner verification'
+                };
+
+            });
+
+        } finally {
+
+            await dbSession.endSession();
+
         }
 
-        res.json({
-            id: payment.id,
-            status: payment.status,
-            message: 'Payment reference submitted for owner verification'
-        });
+        res.json(result);
     })
 );
 app.get('/api/me/bookings/:id/payment', route(async (req, res) => {
@@ -944,7 +1067,63 @@ app.get('/api/me/bookings', route(async (req, res) => res.json(await withPropert
 app.get('/api/me/rentals', route(async (req, res) => res.json(await withProperty(await Rental.find({ user_id: req.user.id }).sort({ created_at: -1 }).limit(100).lean()))));
 app.get('/api/me/tickets', route(async (req, res) => res.json(await Ticket.find({ user_id: req.user.id }).sort({ created_at: -1 }).limit(100).lean())));
 app.get('/api/me/owner-application', route(async (req, res) => res.json(await OwnerApplication.findOne({ user_id: req.user.id }).lean())));
-app.post('/api/me/bookings', route(async (req, res) => { const v = parse(quoteSchema.extend({ _guests: int(1, 100), _guest_name: text(80), _guest_phone: phone }), req.body); const { p, q } = await makeQuote(v, req.user); if (!q.available || q.coupon_error || v._guests > p.max_guests * v._rooms) throw fail('Booking request not eligible'); const b = await Booking.create({ user_id: req.user.id, property_id: p.id, booking_code: code('SP'), check_in: v._check_in, check_out: v._check_out, guests: v._guests, guest_name: v._guest_name, guest_phone: v._guest_phone, coupon_code: v._coupon, ...q, status: 'requested' }); res.json(b) }));
+app.post('/api/me/bookings', route(async (req, res) => {
+
+    const v = parse(quoteSchema.extend({
+
+        _guests: int(1, 100),
+        _guest_name: text(80),
+        _guest_phone: phone
+
+    }), req.body);
+
+    const { p, q } = await makeQuote(v, req.user);
+
+    if (!q.available || q.coupon_error ||
+        v._guests > p.max_guests * v._rooms) {
+
+        throw fail('Booking request not eligible');
+    }
+
+    const b = await Booking.create({
+
+        user_id: req.user.id,
+        property_id: p.id,
+        booking_code: code('SP'),
+
+        check_in: v._check_in,
+        check_out: v._check_out,
+
+        guests: v._guests,
+        guest_name: v._guest_name,
+        guest_phone: v._guest_phone,
+
+        coupon_code: v._coupon,
+
+        ...q,
+
+        status: 'requested'
+    });
+
+    if (p.owner_id) {
+
+        await notifyUser({
+
+            user_id: p.owner_id,
+            category: 'booking',
+
+            title: 'New Booking Request',
+
+            message: `You received a new booking request for ${p.title}.`,
+
+            link: '/owner',
+
+            event_key: `booking:requested:${b.id}`
+        });
+    }
+
+    res.json(b);
+}));
 app.post('/api/me/bookings/cancel', route(async (req, res) => {
 
     const v = parse(z.object({
@@ -995,7 +1174,68 @@ app.post('/api/me/bookings/cancel', route(async (req, res) => {
 
     res.json(b);
 }));
-app.post('/api/me/rentals', route(async (req, res) => { const v = parse(z.object({ property_id: id, applicant_name: text(80), applicant_phone: phone, move_in: date, duration_months: int(1, 36), occupants: int(1, 10), occupation: z.string().max(80), message: z.string().max(1000), visit_date: date.optional() }), req.body); const p = await prop(v.property_id); if (p.stay_type !== 'long' || v.move_in < today() || v.occupants > p.max_guests || v.visit_date && v.visit_date < today()) throw fail('Invalid rental request'); res.json(await Rental.create({ ...v, user_id: req.user.id, application_code: code('RNT'), monthly_rent: p.price, security_deposit: p.security_deposit, maintenance: p.maintenance, status: 'pending' })) }));
+app.post('/api/me/rentals', route(async (req, res) => {
+
+    const v = parse(z.object({
+
+        property_id: id,
+        applicant_name: text(80),
+        applicant_phone: phone,
+
+        move_in: date,
+        duration_months: int(1, 36),
+        occupants: int(1, 10),
+
+        occupation: z.string().max(80),
+        message: z.string().max(1000),
+        visit_date: date.optional()
+
+    }), req.body);
+
+    const p = await prop(v.property_id);
+
+    if (
+        p.stay_type !== 'long' ||
+        v.move_in < today() ||
+        v.occupants > p.max_guests ||
+        (v.visit_date && v.visit_date < today())
+    ) {
+        throw fail('Invalid rental request');
+    }
+
+    const r = await Rental.create({
+
+        ...v,
+
+        user_id: req.user.id,
+        application_code: code('RNT'),
+
+        monthly_rent: p.price,
+        security_deposit: p.security_deposit,
+        maintenance: p.maintenance,
+
+        status: 'pending'
+    });
+
+    if (p.owner_id) {
+
+        await notifyUser({
+
+            user_id: p.owner_id,
+            category: 'rental',
+
+            title: 'New Rental Application',
+
+            message: `You received a rental application for ${p.title}.`,
+
+            link: '/owner',
+
+            event_key: `rental:requested:${r.id}`
+        });
+    }
+
+    res.json(r);
+}));
 app.post('/api/me/rentals/withdraw', route(async (req, res) => { const v = parse(z.object({ _application_id: id }), req.body); const r = await Rental.findOneAndUpdate({ id: v._application_id, user_id: req.user.id, status: 'pending' }, { status: 'withdrawn' }, { new: true }); if (!r) throw fail('Application cannot be withdrawn', 404); res.json(r) }));
 app.post('/api/me/tickets', route(async (req, res) => { const v = parse(z.object({ category: text(50), priority: z.enum(['low', 'normal', 'medium', 'high', 'urgent']), subject: text(120), message: text(2000) }), req.body); res.json(await Ticket.create({ ...v, user_id: req.user.id, ticket_code: code('TKT'), status: 'open' })) }));
 app.post('/api/me/owner-application', route(async (req, res) => { const v = parse(z.object({ full_name: text(80), phone, city: text(80), property_kind: text(80), ownership_details: text(2000) }), req.body); if (await OwnerApplication.exists({ user_id: req.user.id })) throw fail('Application already submitted'); res.json(await OwnerApplication.create({ ...v, user_id: req.user.id, status: 'pending' })) }));
@@ -1606,48 +1846,48 @@ app.post('/api/owner/cancellations/:id',
             });
 
             // Send cancellation status notification
-try {
+            try {
 
-    const customer = await User.findOne({
-        id: result.user_id
-    }).select('email name').lean();
+                const customer = await User.findOne({
+                    id: result.user_id
+                }).select('email name').lean();
 
-    const booking = await Booking.findOne({
-        id: result.booking_id
-    }).select('booking_code').lean();
+                const booking = await Booking.findOne({
+                    id: result.booking_id
+                }).select('booking_code').lean();
 
-    if (customer) {
+                if (customer) {
 
-        const subject = result.status === 'rejected'
-            ? 'Cancellation Request Rejected'
-            : 'Cancellation Approved';
+                    const subject = result.status === 'rejected'
+                        ? 'Cancellation Request Rejected'
+                        : 'Cancellation Approved';
 
-        const message = [
-            `Hello ${customer.name},`,
-            '',
-            `Booking ID: ${booking?.booking_code || result.booking_id}`,
-            `Cancellation Status: ${result.status.replaceAll('_', ' ')}`,
-            `Refund Amount: INR ${(result.refund_amount_paise / 100).toFixed(2)}`,
-            '',
-            `Owner Note: ${result.owner_note || 'No additional note'}`,
-            '',
-            result.status === 'refund_pending'
-                ? 'Your refund is pending. The property owner will process it.'
-                : 'Visit your StayPlex dashboard for further details.'
-        ].join('\n');
+                    const message = [
+                        `Hello ${customer.name},`,
+                        '',
+                        `Booking ID: ${booking?.booking_code || result.booking_id}`,
+                        `Cancellation Status: ${result.status.replaceAll('_', ' ')}`,
+                        `Refund Amount: INR ${(result.refund_amount_paise / 100).toFixed(2)}`,
+                        '',
+                        `Owner Note: ${result.owner_note || 'No additional note'}`,
+                        '',
+                        result.status === 'refund_pending'
+                            ? 'Your refund is pending. The property owner will process it.'
+                            : 'Visit your StayPlex dashboard for further details.'
+                    ].join('\n');
 
-        await sendStatusEmail(
-            customer.email,
-            subject,
-            message
-        );
-    }
+                    await sendStatusEmail(
+                        customer.email,
+                        subject,
+                        message
+                    );
+                }
 
-} catch {
+            } catch {
 
-    console.error('Cancellation notification failed');
+                console.error('Cancellation notification failed');
 
-}
+            }
 
             res.json(result);
 
@@ -1768,43 +2008,43 @@ app.post('/api/owner/cancellations/:id/refund',
             });
 
             // Send refund completion notification
-try {
+            try {
 
-    const customer = await User.findOne({
-        id: result.user_id
-    }).select('email name').lean();
+                const customer = await User.findOne({
+                    id: result.user_id
+                }).select('email name').lean();
 
-    const booking = await Booking.findOne({
-        id: result.booking_id
-    }).select('booking_code').lean();
+                const booking = await Booking.findOne({
+                    id: result.booking_id
+                }).select('booking_code').lean();
 
-    if (customer) {
+                if (customer) {
 
-        const message = [
-            `Hello ${customer.name},`,
-            '',
-            'Your property owner has recorded your refund as completed.',
-            '',
-            `Booking ID: ${booking?.booking_code || result.booking_id}`,
-            `Refund Amount: INR ${(result.refund_amount_paise / 100).toFixed(2)}`,
-            `Refund Reference: ${result.refund_reference}`,
-            'Refund Status: COMPLETED',
-            '',
-            'Please check your receiving account. If you have not received the refund, contact StayPlex support.'
-        ].join('\n');
+                    const message = [
+                        `Hello ${customer.name},`,
+                        '',
+                        'Your property owner has recorded your refund as completed.',
+                        '',
+                        `Booking ID: ${booking?.booking_code || result.booking_id}`,
+                        `Refund Amount: INR ${(result.refund_amount_paise / 100).toFixed(2)}`,
+                        `Refund Reference: ${result.refund_reference}`,
+                        'Refund Status: COMPLETED',
+                        '',
+                        'Please check your receiving account. If you have not received the refund, contact StayPlex support.'
+                    ].join('\n');
 
-        await sendStatusEmail(
-            customer.email,
-            'Refund Completed',
-            message
-        );
-    }
+                    await sendStatusEmail(
+                        customer.email,
+                        'Refund Completed',
+                        message
+                    );
+                }
 
-} catch {
+            } catch {
 
-    console.error('Refund notification failed');
+                console.error('Refund notification failed');
 
-}
+            }
 
             res.json(result);
 
@@ -1933,45 +2173,45 @@ app.post('/api/owner/payments/:id/verify',
         }
 
         // Send payment status notification
-try {
+        try {
 
-    const customer = await User.findOne({
-        id: updated.user_id
-    }).select('email name').lean();
+            const customer = await User.findOne({
+                id: updated.user_id
+            }).select('email name').lean();
 
-    if (customer) {
+            if (customer) {
 
-        const paid = updated.status === 'paid';
+                const paid = updated.status === 'paid';
 
-        const subject = paid
-            ? 'Payment Verified Successfully'
-            : 'Payment Verification Rejected';
+                const subject = paid
+                    ? 'Payment Verified Successfully'
+                    : 'Payment Verification Rejected';
 
-        const message = [
-            `Hello ${customer.name},`,
-            '',
-            `Property: ${property.title}`,
-            `Booking ID: ${booking.booking_code}`,
-            `Amount: INR ${(updated.amount_paise / 100).toFixed(2)}`,
-            `Payment Status: ${updated.status.toUpperCase()}`,
-            '',
-            paid
-                ? 'Your payment has been verified by the property owner. You can download your PDF payment receipt from your dashboard.'
-                : 'Your payment could not be verified. Please contact support before making another payment.'
-        ].join('\n');
+                const message = [
+                    `Hello ${customer.name},`,
+                    '',
+                    `Property: ${property.title}`,
+                    `Booking ID: ${booking.booking_code}`,
+                    `Amount: INR ${(updated.amount_paise / 100).toFixed(2)}`,
+                    `Payment Status: ${updated.status.toUpperCase()}`,
+                    '',
+                    paid
+                        ? 'Your payment has been verified by the property owner. You can download your PDF payment receipt from your dashboard.'
+                        : 'Your payment could not be verified. Please contact support before making another payment.'
+                ].join('\n');
 
-        await sendStatusEmail(
-            customer.email,
-            subject,
-            message
-        );
-    }
+                await sendStatusEmail(
+                    customer.email,
+                    subject,
+                    message
+                );
+            }
 
-} catch {
+        } catch {
 
-    console.error('Payment notification failed');
+            console.error('Payment notification failed');
 
-}
+        }
 
         res.json(updated);
     })
@@ -2029,30 +2269,30 @@ app.put('/api/owner/properties/:id/payment-settings',
             throw fail('Approved property not found', 404);
         }
 
-      const activePayment = await Payment.exists({
-    property_id: propertyId,
-    method: 'upi',
-    status: {
-        $in: [
-            'awaiting_payment',
-            'submitted',
-            'refund_pending'
-        ]
-    }
-});
+        const activePayment = await Payment.exists({
+            property_id: propertyId,
+            method: 'upi',
+            status: {
+                $in: [
+                    'awaiting_payment',
+                    'submitted',
+                    'refund_pending'
+                ]
+            }
+        });
 
-if (activePayment) {
-    throw fail(
-        'Resolve existing UPI payments before updating payment settings.',
-        409
-    );
-}
+        if (activePayment) {
+            throw fail(
+                'Resolve existing UPI payments before updating payment settings.',
+                409
+            );
+        }
 
-const settings = await PaymentSetting.findOneAndUpdate(
-    {
-        property_id: propertyId,
-        owner_id: req.user.id
-    },
+        const settings = await PaymentSetting.findOneAndUpdate(
+            {
+                property_id: propertyId,
+                owner_id: req.user.id
+            },
             {
                 $set: {
                     upi_id: v.upi_id,
@@ -2083,6 +2323,12 @@ async function buildTenantLedger(agreements) {
             $in: agreements.map(a => a.id)
         },
         status: 'paid'
+    }).lean();
+
+    const requests = await RentPaymentRequest.find({
+        agreement_id: {
+            $in: agreements.map(a => a.id)
+        }
     }).lean();
 
     return agreements.map(a => {
@@ -2145,6 +2391,13 @@ async function buildTenantLedger(agreements) {
                     p.user_id === a.customer_id
                 );
 
+                const onlineRequest = requests.find(r =>
+                    r.agreement_id === a.id &&
+                    r.period_index === period.period_index &&
+                    r.owner_id === a.owner_id &&
+                    r.user_id === a.customer_id
+                );
+
                 return {
                     ...period,
 
@@ -2161,14 +2414,677 @@ async function buildTenantLedger(agreements) {
 
                     paid_at:
                         payment?.paid_at || null,
-
                     method:
-                        payment?.method || null
+                        payment?.method || null,
+
+                    online_payment: onlineRequest
+                        ? {
+                            id: onlineRequest.id,
+                            status: onlineRequest.status,
+                            amount_paise: onlineRequest.amount_paise,
+                            recipient_upi: onlineRequest.recipient_upi,
+                            recipient_name: onlineRequest.recipient_name,
+                            utr: onlineRequest.utr || null,
+                            submitted_at: onlineRequest.submitted_at || null,
+                            verification_note:
+                                onlineRequest.verification_note || null
+                        }
+                        : null
                 };
             })
         };
     });
 }
+
+async function notifyRentPayment(payment) {
+
+        await notifyUser({
+
+        user_id: payment.user_id,
+        category: 'payment',
+
+        title: 'Rent Payment Verified',
+
+        message: `Your rent payment of ₹${(payment.amount_paise / 100).toFixed(2)} has been verified.`,
+
+        link: '/dashboard?tab=rentals',
+
+        event_key: `rent:paid:${payment.id}`
+    });
+
+    try {
+
+        const customer = await User.findOne({
+            id: payment.user_id
+        }).select('name email').lean();
+
+        if (!customer) return;
+
+        const subject = 'Rent Payment Verified Successfully';
+
+        const message = [
+            `Hello ${customer.name},`,
+
+            '',
+
+            'Your monthly rent payment has been verified by the property owner.',
+
+            '',
+
+            `Month: ${payment.period_index + 1}`,
+
+            `Due Date: ${payment.due_date}`,
+
+            `Amount: INR ${(payment.amount_paise / 100).toFixed(2)}`,
+
+            `Payment Method: ${payment.method.toUpperCase()}`,
+
+            `Receipt ID: ${payment.receipt_code}`,
+
+            '',
+
+            'You can download your rent payment receipt from My Rentals in your StayPlex dashboard.'
+
+        ].join('\n');
+
+        await sendStatusEmail(
+            customer.email,
+            subject,
+            message
+        );
+
+    } catch {
+
+        console.error('Rent payment notification failed');
+
+    }
+}
+
+async function reserveUpiReference(
+    utr,
+    source,
+    sourceId,
+    session
+) {
+
+    if (!session?.inTransaction()) {
+        throw new Error(
+            'UPI reference reservation requires a transaction'
+        );
+    }
+
+    const existing = await UpiReference.findOne({
+        utr
+    }).session(session).lean();
+
+    if (existing) {
+
+        if (
+            existing.source === source &&
+            existing.source_id === sourceId
+        ) {
+            return existing;
+        }
+
+        throw fail(
+            'UPI transaction reference already used',
+            409
+        );
+    }
+
+    try {
+
+        const [reference] = await UpiReference.create([{
+
+            utr,
+
+            source,
+
+            source_id: sourceId
+
+        }], { session });
+
+        return reference;
+
+    } catch (error) {
+
+        if (error.code === 11000) {
+            throw fail(
+                'UPI transaction reference already used',
+                409
+            );
+        }
+
+        throw error;
+    }
+}
+
+async function lockRentAgreement(filter, session) {
+
+    const agreement =
+        await RentalAgreement.findOneAndUpdate(
+            filter,
+            {
+                $inc: {
+                    rent_payment_revision: 1
+                }
+            },
+            {
+                session,
+                returnDocument: 'after'
+            }
+        ).lean();
+
+    if (!agreement) {
+        throw fail('Accepted rental agreement not found', 404);
+    }
+
+    return agreement;
+}
+// Generate monthly rent UPI payment QR
+app.post('/api/me/tenancies/:id/payments/:period/upi',
+    route(async (req, res) => {
+
+        const agreementId = id.parse(req.params.id);
+
+        const periodIndex = int(0, 35).parse(
+            Number(req.params.period)
+        );
+
+        const session = await mongoose.startSession();
+
+        let result;
+
+        try {
+
+            await session.withTransaction(async () => {
+
+                const agreement = await lockRentAgreement(
+                    {
+                        id: agreementId,
+                        customer_id: req.user.id,
+                        status: 'accepted'
+                    },
+                    session
+                );
+
+                const schedule = buildRentSchedule(
+                    agreement.move_in,
+                    agreement.duration_months,
+                    agreement.monthly_rent,
+                    agreement.maintenance ?? 0
+                );
+
+                const period = schedule.find(
+                    p => p.period_index === periodIndex
+                );
+
+                if (!period) {
+                    throw fail('Invalid rent period', 400);
+                }
+
+                const paid = await RentPayment.exists({
+                    agreement_id: agreement.id,
+                    period_index: periodIndex
+                }).session(session);
+
+                if (paid) {
+                    throw fail(
+                        'Rent already paid for this month', 409
+                    );
+                }
+
+                const property = await Property.findOne({
+                    id: agreement.property_id,
+                    owner_id: agreement.owner_id,
+                    stay_type: 'long',
+                    status: 'approved',
+                    is_verified: true
+                }).session(session).lean();
+
+                if (!property || property.is_demo) {
+                    throw fail(
+                        'Online rent payment unavailable', 409
+                    );
+                }
+
+                const settings = await PaymentSetting.findOne({
+                    property_id: property.id,
+                    owner_id: agreement.owner_id,
+                    status: 'approved'
+                }).session(session).lean();
+
+                if (
+                    !settings ||
+                    !settings.upi_id ||
+                    settings.upi_id.toLowerCase().endsWith('@invalid')
+                ) {
+                    throw fail(
+                        'Approved UPI settings not available', 409
+                    );
+                }
+
+                const request =
+                    await RentPaymentRequest.findOneAndUpdate(
+                        {
+                            agreement_id: agreement.id,
+                            period_index: periodIndex
+                        },
+                        {
+                            $setOnInsert: {
+                                agreement_id: agreement.id,
+                                rental_id: agreement.rental_id,
+                                property_id: property.id,
+                                owner_id: agreement.owner_id,
+                                user_id: agreement.customer_id,
+
+                                period_index: periodIndex,
+                                due_date: period.due_date,
+
+                                amount_paise: period.amount_paise,
+
+                                payment_setting_id: settings.id,
+                                recipient_upi: settings.upi_id,
+                                recipient_name: settings.payee_name,
+
+                                status: 'awaiting_payment'
+                            }
+                        },
+                        {
+                            upsert: true,
+                            returnDocument: 'after',
+                            setDefaultsOnInsert: true,
+                            runValidators: true,
+                            session
+                        }
+                    );
+
+                if (
+                    request.user_id !== req.user.id ||
+                    request.owner_id !== agreement.owner_id ||
+                    request.property_id !== property.id ||
+                    request.rental_id !== agreement.rental_id ||
+                    request.amount_paise !== period.amount_paise ||
+                    request.due_date !== period.due_date
+                ) {
+                    throw fail('Payment details mismatch', 409);
+                }
+
+                if (request.status !== 'awaiting_payment') {
+                    throw fail(
+                        'Payment request already processed or submitted',
+                        409
+                    );
+                }
+
+                if (
+                    request.payment_setting_id !== settings.id ||
+                    request.recipient_upi !== settings.upi_id ||
+                    request.recipient_name !== settings.payee_name
+                ) {
+                    throw fail(
+                        'Payment settings changed. Contact support before paying.',
+                        409
+                    );
+                }
+
+                const params = new URLSearchParams({
+                    pa: request.recipient_upi,
+                    pn: request.recipient_name,
+                    am: (request.amount_paise / 100).toFixed(2),
+                    cu: 'INR',
+                    tn: `StayPlex Rent ${agreement.agreement_code} Month ${periodIndex + 1}`
+                });
+
+                result = {
+                    id: request.id,
+                    agreement_id: agreement.id,
+                    period_index: periodIndex,
+                    amount_paise: request.amount_paise,
+                    recipient_upi: request.recipient_upi,
+                    recipient_name: request.recipient_name,
+                    status: request.status,
+                    upiUrl: `upi://pay?${params.toString()}`
+                };
+
+            });
+
+        } finally {
+
+            await session.endSession();
+
+        }
+
+        result.qr = await QRCode.toDataURL(
+            result.upiUrl,
+            {
+                width: 320,
+                margin: 2
+            }
+        );
+
+        res.setHeader('Cache-Control', 'private, no-store');
+
+        res.json(result);
+    })
+);
+
+// Submit monthly rent UPI transaction reference
+app.post('/api/me/tenancies/:id/payments/:period/submit',
+    route(async (req, res) => {
+
+        const agreementId = id.parse(req.params.id);
+
+        const periodIndex = int(0, 35).parse(
+            Number(req.params.period)
+        );
+
+        const v = parse(z.object({
+            utr: z.string()
+                .trim()
+                .regex(
+                    /^\d{12}$/,
+                    'Enter a valid 12-digit UPI reference'
+                )
+        }), req.body);
+
+        const session = await mongoose.startSession();
+
+        let result;
+
+        try {
+
+            await session.withTransaction(async () => {
+
+                const agreement = await lockRentAgreement(
+                    {
+                        id: agreementId,
+                        customer_id: req.user.id,
+                        status: 'accepted'
+                    },
+                    session
+                );
+
+                const schedule = buildRentSchedule(
+                    agreement.move_in,
+                    agreement.duration_months,
+                    agreement.monthly_rent,
+                    agreement.maintenance ?? 0
+                );
+
+                const period = schedule.find(
+                    p => p.period_index === periodIndex
+                );
+
+                if (!period) {
+                    throw fail('Invalid rent period', 400);
+                }
+
+                const paid = await RentPayment.exists({
+                    agreement_id: agreement.id,
+                    period_index: periodIndex
+                }).session(session);
+
+                if (paid) {
+                    throw fail(
+                        'Rent already paid for this month', 409
+                    );
+                }
+
+                const bookingReference = await Payment.exists({
+                    utr: v.utr
+                }).session(session);
+
+                const rentReference = await RentPayment.exists({
+                    method: 'upi',
+                    payment_reference: v.utr
+                }).session(session);
+
+                if (bookingReference || rentReference) {
+                    throw fail(
+                        'Transaction reference already used', 409
+                    );
+                }
+
+                const request =
+                    await RentPaymentRequest.findOneAndUpdate(
+                        {
+                            agreement_id: agreement.id,
+                            rental_id: agreement.rental_id,
+                            property_id: agreement.property_id,
+                            period_index: periodIndex,
+                            amount_paise: period.amount_paise,
+                            due_date: period.due_date,
+                            user_id: req.user.id,
+                            owner_id: agreement.owner_id,
+                            status: 'awaiting_payment'
+                        },
+                        {
+                            $set: {
+                                utr: v.utr,
+                                status: 'submitted',
+                                submitted_at: new Date()
+                            }
+                        },
+                        {
+                            returnDocument: 'after',
+                            runValidators: true,
+                            session
+                        }
+                    );
+
+                await reserveUpiReference(
+                    v.utr,
+                    'rent_online',
+                    request.id,
+                    session
+                );
+
+                result = {
+                    id: request.id,
+                    status: request.status,
+                    message: 'Rent payment reference submitted for owner verification'
+                };
+
+            });
+
+        } finally {
+
+            await session.endSession();
+
+        }
+
+        res.json(result);
+    })
+);
+app.post('/api/owner/tenants/:id/payments/:period/verify',
+    route(async (req, res) => {
+
+        const agreementId = id.parse(req.params.id);
+
+        const periodIndex = int(0, 35).parse(
+            Number(req.params.period)
+        );
+
+        const v = parse(z.object({
+
+            amount_paise: int(1, 2000000000),
+
+            verification_note: text(500),
+
+            verified: z.literal(true)
+
+        }), req.body);
+
+        const session = await mongoose.startSession();
+
+        let recordedPayment;
+
+        try {
+
+            await session.withTransaction(async () => {
+
+                const agreement = await lockRentAgreement(
+                    {
+                        id: agreementId,
+                        owner_id: req.user.id,
+                        status: 'accepted'
+                    },
+                    session
+                );
+
+                const request =
+                    await RentPaymentRequest.findOne({
+                        agreement_id: agreement.id,
+                        period_index: periodIndex,
+                        owner_id: req.user.id,
+                        user_id: agreement.customer_id,
+                        status: 'submitted'
+                    }).session(session).lean();
+
+                if (!request) {
+                    throw fail(
+                        'Submitted rent payment not found',
+                        404
+                    );
+                }
+
+                const schedule = buildRentSchedule(
+                    agreement.move_in,
+                    agreement.duration_months,
+                    agreement.monthly_rent,
+                    agreement.maintenance ?? 0
+                );
+
+                const period = schedule.find(
+                    p => p.period_index === periodIndex
+                );
+
+                if (
+                    !period ||
+                    period.amount_paise !== request.amount_paise ||
+                    v.amount_paise !== period.amount_paise ||
+                    request.property_id !== agreement.property_id ||
+                    request.due_date !== period.due_date
+                ) {
+                    throw fail(
+                        'Received amount or rent details do not match',
+                        400
+                    );
+                }
+
+                if (!/^\d{12}$/.test(request.utr || '')) {
+                    throw fail('Invalid payment reference', 400);
+                }
+
+                const existing = await RentPayment.exists({
+                    agreement_id: agreement.id,
+                    period_index: periodIndex
+                }).session(session);
+
+                if (existing) {
+                    throw fail(
+                        'Rent already recorded for this month',
+                        409
+                    );
+                }
+
+                const duplicateBooking = await Payment.exists({
+                    utr: request.utr
+                }).session(session);
+
+                const duplicateRent = await RentPayment.exists({
+                    method: 'upi',
+                    payment_reference: request.utr
+                }).session(session);
+
+                if (duplicateBooking || duplicateRent) {
+                    throw fail(
+                        'Transaction reference already used',
+                        409
+                    );
+                }
+
+                await reserveUpiReference(
+                    request.utr,
+                    'rent_online',
+                    request.id,
+                    session
+                );
+
+                const [payment] = await RentPayment.create([{
+
+                    agreement_id: agreement.id,
+                    rental_id: agreement.rental_id,
+                    property_id: agreement.property_id,
+
+                    owner_id: req.user.id,
+                    user_id: agreement.customer_id,
+
+                    period_index: periodIndex,
+                    due_date: period.due_date,
+                    amount_paise: period.amount_paise,
+
+                    method: 'upi',
+
+                    payment_reference: request.utr,
+
+                    verification_note: v.verification_note,
+
+                    receipt_code: code('RENT'),
+
+                    status: 'paid',
+
+                    paid_at: new Date(),
+
+                    verified_by: req.user.id
+
+                }], { session });
+
+                const updated =
+                    await RentPaymentRequest.findOneAndUpdate(
+                        {
+                            id: request.id,
+                            status: 'submitted'
+                        },
+                        {
+                            $set: {
+                                status: 'verified',
+                                verified_at: new Date(),
+                                verified_by: req.user.id,
+                                verification_note: v.verification_note,
+                                rent_payment_id: payment.id
+                            }
+                        },
+                        {
+                            returnDocument: 'after',
+                            runValidators: true,
+                            session
+                        }
+                    );
+
+                if (!updated) {
+                    throw fail(
+                        'Payment request already processed',
+                        409
+                    );
+                }
+
+                recordedPayment = payment;
+
+            });
+
+        } finally {
+
+            await session.endSession();
+
+        }
+
+        await notifyRentPayment(recordedPayment);
+
+        res.status(201).json(recordedPayment);
+    })
+);
 
 app.post('/api/owner/tenants/:id/payments',
     route(async (req, res) => {
@@ -2198,91 +3114,273 @@ app.post('/api/owner/tenants/:id/payments',
 
         }), req.body);
 
-        const agreement = await RentalAgreement.findOne({
-            id: agreementId,
-            owner_id: req.user.id,
-            status: 'accepted'
-        }).lean();
+        const session = await mongoose.startSession();
 
-        if (!agreement) {
-            throw fail('Accepted agreement not found', 404);
+        let recordedPayment;
+
+        try {
+
+            await session.withTransaction(async () => {
+
+                const agreement = await lockRentAgreement(
+                    {
+                        id: agreementId,
+                        owner_id: req.user.id,
+                        status: 'accepted'
+                    },
+                    session
+                );
+
+                const schedule = buildRentSchedule(
+                    agreement.move_in,
+                    agreement.duration_months,
+                    agreement.monthly_rent,
+                    agreement.maintenance ?? 0
+                );
+
+                const period = schedule.find(
+                    p => p.period_index === v.period_index
+                );
+
+                if (!period) {
+                    throw fail('Invalid rent period');
+                }
+
+                if (v.amount_paise !== period.amount_paise) {
+                    throw fail(
+                        'Received amount must match rent due'
+                    );
+                }
+
+                if (
+                    v.method === 'upi' &&
+                    !/^\d{12}$/.test(v.payment_reference || '')
+                ) {
+                    throw fail(
+                        'Enter a valid 12-digit UPI reference'
+                    );
+                }
+
+                if (
+                    v.method === 'bank_transfer' &&
+                    !v.payment_reference
+                ) {
+                    throw fail(
+                        'Bank transaction reference is required'
+                    );
+                }
+
+                const onlineRequest =
+                    await RentPaymentRequest.findOne({
+                        agreement_id: agreementId,
+                        period_index: v.period_index
+                    }).session(session).lean();
+
+                if (
+                    onlineRequest &&
+                    onlineRequest.status !== 'cancelled'
+                ) {
+                    throw fail(
+                        'Resolve the online payment request before recording manual rent',
+                        409
+                    );
+                }
+
+                if (v.method === 'upi') {
+
+                    const bookingReference = await Payment.exists({
+                        utr: v.payment_reference
+                    }).session(session);
+
+                    const rentReference = await RentPayment.exists({
+                        method: 'upi',
+                        payment_reference: v.payment_reference
+                    }).session(session);
+
+                    const pendingReference =
+                        await RentPaymentRequest.exists({
+                            utr: v.payment_reference
+                        }).session(session);
+
+                    if (
+                        bookingReference ||
+                        rentReference ||
+                        pendingReference
+                    ) {
+                        throw fail(
+                            'Transaction reference already used',
+                            409
+                        );
+                    }
+                }
+
+                const exists = await RentPayment.exists({
+                    agreement_id: agreementId,
+                    period_index: v.period_index
+                }).session(session);
+
+                if (exists) {
+                    throw fail(
+                        'Rent already recorded for this month',
+                        409
+                    );
+                }
+                if (v.method === 'upi') {
+
+                    await reserveUpiReference(
+                        v.payment_reference,
+                        'rent_manual',
+                        `${agreement.id}:${period.period_index}`,
+                        session
+                    );
+                }
+                const [payment] = await RentPayment.create([{
+
+                    agreement_id: agreement.id,
+                    rental_id: agreement.rental_id,
+                    property_id: agreement.property_id,
+
+                    owner_id: req.user.id,
+                    user_id: agreement.customer_id,
+
+                    period_index: period.period_index,
+
+                    due_date: period.due_date,
+
+                    amount_paise: period.amount_paise,
+
+                    method: v.method,
+
+                    payment_reference:
+                        v.payment_reference || undefined,
+
+                    verification_note: v.verification_note,
+
+                    receipt_code: code('RENT'),
+
+                    status: 'paid',
+
+                    paid_at: new Date(),
+
+                    verified_by: req.user.id
+
+                }], { session });
+
+                recordedPayment = payment;
+
+            });
+
+        } finally {
+
+            await session.endSession();
+
         }
 
-        const schedule = buildRentSchedule(
-            agreement.move_in,
-            agreement.duration_months,
-            agreement.monthly_rent,
-            agreement.maintenance ?? 0
-        );
-
-        const period = schedule.find(
-            p => p.period_index === v.period_index
-        );
-
-        if (!period) {
-            throw fail('Invalid rent period');
-        }
-
-        if (v.amount_paise !== period.amount_paise) {
-            throw fail('Received amount must match rent due');
-        }
-
-        if (
-            v.method === 'upi' &&
-            !/^\d{12}$/.test(v.payment_reference || '')
-        ) {
-            throw fail('Enter a valid 12-digit UPI reference');
-        }
-
-        if (
-            v.method === 'bank_transfer' &&
-            !v.payment_reference
-        ) {
-            throw fail('Bank transaction reference is required');
-        }
-
-        const exists = await RentPayment.exists({
-            agreement_id: agreementId,
-            period_index: v.period_index
-        });
-
-        if (exists) {
-            throw fail('Rent already recorded for this month', 409);
-        }
-
-        const payment = await RentPayment.create({
-
-            agreement_id: agreement.id,
-            rental_id: agreement.rental_id,
-            property_id: agreement.property_id,
-
-            owner_id: req.user.id,
-            user_id: agreement.customer_id,
-
-            period_index: period.period_index,
-            due_date: period.due_date,
-            amount_paise: period.amount_paise,
-
-            method: v.method,
-
-            payment_reference:
-                v.payment_reference || undefined,
-
-            verification_note: v.verification_note,
-
-            receipt_code: code('RENT'),
-
-            status: 'paid',
-
-            paid_at: new Date(),
-            verified_by: req.user.id
-        });
-
-        res.status(201).json(payment);
+        await notifyRentPayment(recordedPayment);
+        res.status(201).json(recordedPayment);
     })
 );
+// Resolve an unverified online rent payment request
+app.post('/api/owner/tenants/:id/payments/:period/resolve',
+    route(async (req, res) => {
 
-// Owner Tenant Management
+        const agreementId = id.parse(req.params.id);
+
+        const periodIndex = int(0, 35).parse(
+            Number(req.params.period)
+        );
+
+        const v = parse(z.object({
+
+            status: z.enum(['rejected', 'cancelled']),
+
+            verification_note: text(500),
+
+            no_payment_received: z.literal(true)
+
+        }), req.body);
+
+        const session = await mongoose.startSession();
+
+        let result;
+
+        try {
+
+            await session.withTransaction(async () => {
+
+                const agreement = await lockRentAgreement(
+                    {
+                        id: agreementId,
+                        owner_id: req.user.id,
+                        status: 'accepted'
+                    },
+                    session
+                );
+
+                const paid = await RentPayment.exists({
+                    agreement_id: agreement.id,
+                    period_index: periodIndex
+                }).session(session);
+
+                if (paid) {
+                    throw fail(
+                        'Rent payment already verified', 409
+                    );
+                }
+
+                const allowedStatuses =
+                    v.status === 'rejected'
+                        ? ['submitted']
+                        : ['awaiting_payment', 'rejected'];
+
+                const request =
+                    await RentPaymentRequest.findOneAndUpdate(
+                        {
+                            agreement_id: agreement.id,
+                            period_index: periodIndex,
+                            owner_id: req.user.id,
+                            user_id: agreement.customer_id,
+                            status: {
+                                $in: allowedStatuses
+                            }
+                        },
+                        {
+                            $set: {
+                                status: v.status,
+                                verification_note: v.verification_note
+                            }
+                        },
+                        {
+                            returnDocument: 'after',
+                            runValidators: true,
+                            session
+                        }
+                    );
+
+                if (!request) {
+                    throw fail(
+                        'Payment request cannot be resolved',
+                        409
+                    );
+                }
+
+                result = {
+                    id: request.id,
+                    status: request.status,
+                    message: 'Rent payment request updated'
+                };
+
+            });
+
+        } finally {
+
+            await session.endSession();
+
+        }
+
+        res.json(result);
+    })
+);
 app.get('/api/owner/tenants',
     route(async (req, res) => {
 
@@ -2869,6 +3967,588 @@ app.post('/api/owner/rentals/:id', route(async (req, res) => {
     res.json(r);
 
 }));
+// Check whether a customer can review a property
+async function getReviewEligibility(propertyId, userId) {
+
+    const property = await Property.findOne({
+        id: propertyId,
+        status: 'approved',
+        is_demo: { $ne: true }
+    }).lean();
+
+    if (!property) {
+        throw fail('Property not found', 404);
+    }
+
+    if (property.owner_id === userId) {
+        return {
+            eligible: false,
+            reason: 'You cannot review your own property'
+        };
+    }
+
+    const existing = await PropertyReview.findOne({
+        property_id: propertyId,
+        user_id: userId
+    }).select('rating comment status admin_note -_id').lean();
+
+    if (existing) {
+        return {
+            eligible: false,
+            reason: 'You have already reviewed this property',
+            review: existing
+        };
+    }
+
+    if (property.stay_type === 'short') {
+
+        const booking = await Booking.findOne({
+            property_id: propertyId,
+            user_id: userId,
+            status: 'confirmed',
+            check_out: { $lt: today() }
+        }).lean();
+
+        if (booking) {
+            return {
+                eligible: true,
+                source_type: 'booking',
+                source_id: booking.id
+            };
+        }
+    }
+
+    if (property.stay_type === 'long') {
+
+        const agreement = await RentalAgreement.findOne({
+            property_id: propertyId,
+            owner_id: property.owner_id,
+            customer_id: userId,
+            status: 'accepted',
+            move_in: { $lte: today() }
+        }).lean();
+
+        if (agreement) {
+            return {
+                eligible: true,
+                source_type: 'rental',
+                source_id: agreement.id
+            };
+        }
+    }
+
+    return {
+        eligible: false,
+        reason: 'A completed booking or started tenancy is required'
+    };
+}
+
+
+// Customer review eligibility API
+app.get('/api/me/properties/:id/review',
+    route(async (req, res) => {
+
+        const propertyId = id.parse(req.params.id);
+
+        res.json(
+            await getReviewEligibility(
+                propertyId,
+                req.user.id
+            )
+        );
+    })
+);
+
+
+// Submit customer review
+app.post('/api/me/properties/:id/review',
+    route(async (req, res) => {
+
+        const propertyId = id.parse(req.params.id);
+
+        const v = parse(z.object({
+            rating: int(1, 5),
+            comment: z.string().trim().min(10).max(1000)
+        }), req.body);
+
+        const eligibility = await getReviewEligibility(
+            propertyId,
+            req.user.id
+        );
+
+        if (!eligibility.eligible) {
+            throw fail(eligibility.reason, 403);
+        }
+
+        const review = await PropertyReview.create({
+
+            property_id: propertyId,
+            user_id: req.user.id,
+
+            source_type: eligibility.source_type,
+            source_id: eligibility.source_id,
+
+            rating: v.rating,
+            comment: v.comment,
+
+            status: 'approved'
+        });
+
+        res.status(201).json({
+            id: review.id,
+            status: review.status,
+          message: 'Review published successfully'
+        });
+    })
+);
+// Admin: View published reviews
+app.get('/api/admin/reviews',
+    route(async (req, res) => {
+
+        if (!req.user?.roles?.includes('admin')) {
+            throw fail('Forbidden', 403);
+        }
+
+        const reviews = await PropertyReview.find({
+            status: 'approved'
+        })
+            .sort({ created_at: -1 })
+            .limit(100)
+            .lean();
+
+        const properties = await Property.find({
+            id: {
+                $in: reviews.map(r => r.property_id)
+            }
+        }).select('id title city').lean();
+
+        res.json(reviews.map(review => ({
+            ...review,
+            property: properties.find(
+                p => p.id === review.property_id
+            ) || null
+        })));
+    })
+);
+
+
+// Admin: Remove inappropriate review
+app.post('/api/admin/reviews/:id/remove',
+    route(async (req, res) => {
+
+        if (!req.user?.roles?.includes('admin')) {
+            throw fail('Forbidden', 403);
+        }
+
+        const reviewId = id.parse(req.params.id);
+
+        const v = parse(z.object({
+            admin_note: z.string().trim().min(3).max(500)
+        }), req.body);
+
+        const review = await PropertyReview.findOneAndUpdate(
+            {
+                id: reviewId,
+                status: 'approved'
+            },
+            {
+                $set: {
+                    status: 'rejected',
+                    admin_note: v.admin_note,
+                    reviewed_by: req.user.id,
+                    reviewed_at: new Date()
+                }
+            },
+            {
+                returnDocument: 'after',
+                runValidators: true
+            }
+        );
+
+        if (!review) {
+            throw fail('Review not found or already removed', 409);
+        }
+
+        res.json({
+            id: review.id,
+            message: 'Review removed successfully'
+        });
+    })
+);
+app.post('/api/admin/reviews/:id',
+    route(async (req, res) => {
+
+        if (!req.user?.roles?.includes('admin')) {
+            throw fail('Forbidden', 403);
+        }
+
+        const reviewId = id.parse(req.params.id);
+
+        const v = parse(z.object({
+
+            status: z.enum([
+                'approved',
+                'rejected'
+            ]),
+
+            admin_note: z.string()
+                .trim()
+                .min(3)
+                .max(500)
+
+        }), req.body);
+
+        const review = await PropertyReview.findOneAndUpdate(
+            {
+                id: reviewId,
+                status: 'pending'
+            },
+            {
+                $set: {
+                    status: v.status,
+                    admin_note: v.admin_note,
+                    reviewed_by: req.user.id,
+                    reviewed_at: new Date()
+                }
+            },
+            {
+                returnDocument: 'after',
+                runValidators: true
+            }
+        );
+
+        if (!review) {
+            throw fail(
+                'Review not found or already reviewed',
+                409
+            );
+        }
+
+        res.json({
+            id: review.id,
+            status: review.status,
+            message: 'Review ' + review.status
+        });
+    })
+);
+// Update customer profile
+app.patch('/api/me/profile',
+    route(async (req, res) => {
+
+        const v = parse(z.object({
+            name: text(80)
+        }).strict(), req.body);
+
+        const user = await User.findOneAndUpdate(
+            { id: req.user.id },
+            {
+                $set: {
+                    name: v.name
+                }
+            },
+            {
+                returnDocument: 'after',
+                runValidators: true
+            }
+        );
+
+        if (!user) {
+            throw fail('User not found', 404);
+        }
+
+        res.json(publicUser(user));
+    })
+);
+
+
+// Change account password
+app.post('/api/me/profile/password',
+
+    rateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: 5
+    }),
+
+    route(async (req, res) => {
+
+        const v = parse(z.object({
+
+            current_password: z.string()
+                .min(1)
+                .max(72)
+                .refine(x => Buffer.byteLength(x) <= 72),
+
+            new_password: password
+
+        }).strict(), req.body);
+
+        const user = await User.findOne({
+            id: req.user.id
+        }).select('+passwordHash');
+
+        if (!user) {
+            throw fail('User not found', 404);
+        }
+
+        if (!await bcrypt.compare(
+            v.current_password,
+            user.passwordHash
+        )) {
+            throw fail('Current password is incorrect', 400);
+        }
+
+        if (v.current_password === v.new_password) {
+            throw fail('Choose a different password', 400);
+        }
+
+        const passwordHash = await bcrypt.hash(
+            v.new_password,
+            12
+        );
+
+        const updated = await User.findOneAndUpdate(
+            {
+                id: user.id,
+                passwordHash: user.passwordHash,
+                sessionVersion: req.user.sessionVersion
+            },
+            {
+                $set: { passwordHash },
+                $inc: { sessionVersion: 1 }
+            },
+            {
+                returnDocument: 'after'
+            }
+        );
+
+        if (!updated) {
+            throw fail('Session changed. Please sign in again', 409);
+        }
+
+        session(res, updated);
+    })
+);
+// Upload or replace account profile photo
+app.post('/api/me/profile/avatar',
+
+    rateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: 10
+    }),
+
+    upload.single('avatar'),
+
+    route(async (req, res) => {
+
+        if (!req.file) {
+            throw fail('Please select a profile photo', 400);
+        }
+
+        const user = await User.findOne({
+            id: req.user.id
+        });
+
+        if (!user) {
+            throw fail('User not found', 404);
+        }
+
+        const oldPublicId = user.avatar_public_id;
+
+        const photo = await uploadAvatar(req.file.buffer);
+
+        let updated;
+
+        try {
+
+            updated = await User.findOneAndUpdate(
+                {
+                    id: user.id,
+                    sessionVersion: req.user.sessionVersion,
+
+                    avatar_public_id: oldPublicId
+                        ? oldPublicId
+                        : { $in: ['', null] }
+                },
+                {
+                    $set: {
+                        avatar_url: photo.url,
+                        avatar_public_id: photo.publicId
+                    }
+                },
+                {
+                    returnDocument: 'after',
+                    runValidators: true
+                }
+            );
+
+            if (!updated) {
+                throw fail('Profile changed. Please try again', 409);
+            }
+
+        } catch (error) {
+
+            await avatarCloudinary.uploader.destroy(
+                photo.publicId
+            ).catch(() => {
+                console.warn('New profile photo cleanup failed');
+            });
+
+            throw error;
+        }
+
+        if (oldPublicId && oldPublicId !== photo.publicId) {
+
+            await avatarCloudinary.uploader.destroy(
+                oldPublicId,
+                { invalidate: true }
+            ).catch(() => {
+                console.warn('Old profile photo cleanup failed');
+            });
+        }
+
+        res.json(publicUser(updated));
+    })
+);
+// Create notification without duplicate events
+async function createNotification({
+    user_id,
+    category,
+    title,
+    message,
+    link = '/dashboard',
+    event_key
+}) {
+
+    try {
+
+        const result = await Notification.updateOne(
+            { user_id, event_key },
+            {
+                $setOnInsert: {
+                    user_id,
+                    category,
+                    title,
+                    message,
+                    link,
+                    event_key,
+                    read_at: null
+                }
+            },
+            {
+                upsert: true,
+                runValidators: true,
+                setDefaultsOnInsert: true
+            }
+        );
+
+        return result.upsertedCount === 1;
+
+    } catch (error) {
+
+        if (error.code === 11000) {
+
+            if (await Notification.exists({ user_id, event_key })) {
+                return false;
+            }
+        }
+
+        throw error;
+    }
+}
+
+
+// Notification delivery must not interrupt booking or payment
+async function notifyUser(data) {
+
+    try {
+        await createNotification(data);
+    } catch {
+        console.warn('Notification creation failed');
+    }
+}
+
+
+// Get current user's notifications
+app.get('/api/me/notifications',
+    route(async (req, res) => {
+
+        const filter = {
+            user_id: req.user.id
+        };
+
+        const [notifications, unread_count] = await Promise.all([
+
+            Notification.find(filter)
+                .select('id category title message link read_at created_at -_id')
+                .sort({ created_at: -1 })
+                .limit(50)
+                .lean(),
+
+            Notification.countDocuments({
+                ...filter,
+                read_at: null
+            })
+
+        ]);
+
+        res.json({
+            notifications,
+            unread_count
+        });
+    })
+);
+
+
+// Mark all notifications as read
+app.patch('/api/me/notifications/read-all',
+    route(async (req, res) => {
+
+        await Notification.updateMany(
+            {
+                user_id: req.user.id,
+                read_at: null
+            },
+            {
+                $set: { read_at: new Date() }
+            }
+        );
+
+        res.json({ success: true });
+    })
+);
+
+
+// Mark individual notification as read
+app.patch('/api/me/notifications/:id/read',
+    route(async (req, res) => {
+
+        const notificationId = id.parse(req.params.id);
+
+        const filter = {
+            id: notificationId,
+            user_id: req.user.id
+        };
+
+        const result = await Notification.updateOne(
+            {
+                ...filter,
+                read_at: null
+            },
+            {
+                $set: { read_at: new Date() }
+            }
+        );
+
+        if (!result.matchedCount &&
+            !await Notification.exists(filter)) {
+
+            throw fail('Notification not found', 404);
+        }
+
+        res.json({ success: true });
+    })
+);
+
 app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
 if (process.env.NODE_ENV === 'production') {
 
@@ -2890,4 +4570,15 @@ if (process.env.NODE_ENV === 'production') {
     });
 }
 app.use((err, req, res, next) => { if (err instanceof z.ZodError) return res.status(400).json({ message: err.issues.map(x => x.path.join('.') + ': ' + x.message).join('; ') }); if (err.code === 11000) return res.status(409).json({ message: 'Record already exists' }); res.status(err.status || 400).json({ message: err.status || process.env.NODE_ENV !== 'production' ? err.message : 'Request failed' }); });
+
+// Initialize payment and review collections and unique indexes
+if (db) {
+    await Promise.all([
+        UpiReference.init(),
+        RentPaymentRequest.init(),
+        RentPayment.init(),
+        PropertyReview.init(),
+Notification.init()
+    ]);
+}
 app.listen(port, () => console.log('StayPlex API http://localhost:' + port + ' (' + (db ? 'MongoDB' : 'browse-only demo') + ')'));

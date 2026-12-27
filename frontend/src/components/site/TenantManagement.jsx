@@ -4,7 +4,7 @@ import { api, get } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
-
+import OwnerRentOnlinePayment from './OwnerRentOnlinePayment';
 const inr = amount =>
     new Intl.NumberFormat('en-IN', {
         style: 'currency',
@@ -137,10 +137,10 @@ function RentForm({ tenant, period }) {
 }
 
 export default function TenantManagement() {
-
     const q = useQuery({
         queryKey: ['owner-tenants'],
-        queryFn: () => get('/owner/tenants')
+        queryFn: () => get('/owner/tenants'),
+        refetchInterval: 15000
     });
 
     return (
@@ -220,13 +220,12 @@ export default function TenantManagement() {
                                             Month {period.period_index + 1}
                                         </p>
 
-                                        <span className={`text-sm font-medium capitalize ${
-                                            period.status === 'paid'
-                                                ? 'text-green-600'
-                                                : period.status === 'overdue'
-                                                    ? 'text-red-600'
-                                                    : 'text-muted-foreground'
-                                        }`}>
+                                        <span className={`text-sm font-medium capitalize ${period.status === 'paid'
+                                            ? 'text-green-600'
+                                            : period.status === 'overdue'
+                                                ? 'text-red-600'
+                                                : 'text-muted-foreground'
+                                            }`}>
                                             {period.status}
                                         </span>
 
@@ -242,29 +241,41 @@ export default function TenantManagement() {
 
                                     {period.status === 'paid' ? (
 
-                                       <div className="mt-2 space-y-2">
+                                        <div className="mt-2 space-y-2">
 
-    <p className="break-all text-xs">
-        Receipt: {period.receipt_code}
-    </p>
+                                            <p className="break-all text-xs">
+                                                Receipt: {period.receipt_code}
+                                            </p>
 
-    <Button asChild size="sm" variant="outline">
-        <a
-            href={`/api/me/tenancies/${tenant.id}/payments/${period.period_index}/receipt`}
-            download
-        >
-            Download Rent Receipt
-        </a>
-    </Button>
+                                            <Button asChild size="sm" variant="outline">
+                                                <a
+                                                    href={`/api/me/tenancies/${tenant.id}/payments/${period.period_index}/receipt`}
+                                                    download
+                                                >
+                                                    Download Rent Receipt
+                                                </a>
+                                            </Button>
 
-</div>
+                                        </div>
 
                                     ) : (
 
-                                        <RentForm
-                                            tenant={tenant}
-                                            period={period}
-                                        />
+                                        <>
+                                            <OwnerRentOnlinePayment
+                                                tenant={tenant}
+                                                period={period}
+                                            />
+
+                                            {(
+                                                !period.online_payment ||
+                                                period.online_payment.status === 'cancelled'
+                                            ) && (
+                                                    <RentForm
+                                                        tenant={tenant}
+                                                        period={period}
+                                                    />
+                                                )}
+                                        </>
 
                                     )}
 
