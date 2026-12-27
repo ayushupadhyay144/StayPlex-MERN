@@ -52,8 +52,11 @@ if (Number.isInteger(proxyHops) && proxyHops > 0) {
 
 app.use(
 
-    helmet({
-        contentSecurityPolicy: {
+ helmet({
+    referrerPolicy: {
+        policy: 'strict-origin-when-cross-origin'
+    },
+    contentSecurityPolicy: {
             directives: {
 
                 imgSrc: [
