@@ -113,7 +113,7 @@ export default function PropertyEditor({ property }) {
                 Price (₹)
                 <Input
                     type="number"
-                    min={100}
+                    min={1}
                     max={10000000}
                     required
                     value={form.price}

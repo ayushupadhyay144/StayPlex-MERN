@@ -2474,7 +2474,7 @@ app.patch('/api/owner/properties/:id',
         const v = parse(z.object({
             title: text(100),
             description: text(2000),
-            price: int(100, 10000000),
+            price: int(1, 10000000),
 
             amenities: z.array(z.enum([
                 'wifi',
