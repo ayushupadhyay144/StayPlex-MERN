@@ -116,7 +116,7 @@ export function Header() {
         <Button variant="ghost" size="icon" className="rounded-full" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
           {theme === "dark" ? <Sun /> : <Moon />}
         </Button>
-        {user ? <UserMenu /> : !isPending && <SignInButtons locale={lang} callbackURL="/dashboard" errorCallbackURL="/sign-in" className="hidden items-center gap-2 sm:flex" />}
+        {user ? <UserMenu /> : !isPending && <SignInButtons locale={lang} callbackURL="/" errorCallbackURL="/sign-in" className="hidden items-center gap-2 sm:flex" />}
         {!user && !isPending && (<Button asChild size="sm" className="rounded-full sm:hidden"><Link to="/sign-in">{t("nav.login")}</Link></Button>)}
       </div>
     </div>

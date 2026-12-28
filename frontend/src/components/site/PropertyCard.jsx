@@ -11,9 +11,9 @@ export function PropertyCard({ property: p, layout = "grid", priority = false })
     const saved = ids.includes(p.id);
     const comparing = compare.includes(p.id);
     const list = layout === "list";
-    return (<article className={cn("group relative overflow-hidden rounded-2xl border bg-card shadow-soft transition-shadow hover:shadow-lift", list && "sm:grid sm:grid-cols-[18rem_minmax(0,1fr)]")}>
+    return (<article className={cn("group relative overflow-hidden rounded-2xl border bg-card shadow-soft transition duration-300 ease-out hover:border-primary/40 hover:shadow-lift motion-safe:hover:-translate-y-1", list && "sm:grid sm:grid-cols-[18rem_minmax(0,1fr)]")}>
       <div className={cn("relative overflow-hidden bg-muted", list ? "aspect-[3/2] sm:aspect-auto sm:h-full" : "aspect-[3/2]")}>
-        {p.images[0] && (<img onError={e=>{e.currentTarget.style.visibility="hidden"}} src={p.images[0]} alt={p.is_demo?"Illustrative accommodation photo":p.title} loading={priority ? "eager" : "lazy"} width={768} height={512} className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"/>)}
+        {p.images[0] && (<img onError={e=>{e.currentTarget.style.visibility="hidden"}} src={p.images[0]} alt={p.is_demo?"Illustrative accommodation photo":p.title} loading={priority ? "eager" : "lazy"} width={768} height={512} className="size-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.05]"/>)}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {p.is_verified && (<span className="inline-flex items-center gap-1 rounded-full bg-background/95 px-2 py-1 text-xs font-semibold text-success"><BadgeCheck className="size-3.5"/>{t("common.verified")}</span>)}
           {p.is_demo && <span className="rounded-full bg-foreground/80 px-2 py-1 text-xs font-medium text-background">{t("sections.demoNote")}</span>}

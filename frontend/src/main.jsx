@@ -1,3 +1,4 @@
+import PageLoadingSkeleton from "@/components/site/PageLoadingSkeleton";
 import AccountProfile from '@/components/site/AccountProfile';
 import StayPlexAssistant from './components/site/StayPlexAssistant';
 import Messages from './routes/messages';
@@ -265,5 +266,18 @@ function Account() {
         </div>
     );
 }
-function App(){const loc=useLocation();return <><Header/><main className="min-h-[65vh]"><ErrorBoundary key={loc.pathname}><Suspense fallback={<div className="container-page py-20 animate-pulse">Loading StayPlex…</div>}><Routes><Route path="/" element={<Home/>}/><Route path="/search" element={<Search/>}/><Route path="/property/:id" element={<Property/>}/><Route path="/about" element={<About/>}/><Route path="/compare" element={<Compare/>}/><Route path="/wishlist" element={<Wishlist/>}/><Route path="/messages" element={<Messages />} /><Route path="/dashboard" element={<Dashboard/>}/><Route path="/help" element={<Help/>}/><Route path="/offers" element={<Offers/>}/><Route path="/list-your-property" element={<List/>}/><Route path="/policies/:slug" element={<Policy/>}/><Route path="/sign-in" element={<SignIn/>}/><Route path="/admin" element={<Admin/>}/><Route path="/owner" element={<Owner/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<div className="container-page py-20">Page not found. <Link to="/">Go home</Link></div>}/></Routes></Suspense></ErrorBoundary></main><Footer/><StayPlexAssistant /><Toaster/></>}
+function App() {
+    const loc = useLocation();
+
+    React.useEffect(() => {
+        if (!loc.hash) {
+            window.scrollTo({
+                top: 0,
+                left: 0,
+                behavior: "instant"
+            });
+        }
+    }, [loc.pathname, loc.search, loc.hash]);
+
+    return  <><Header/><main className="min-h-[65vh]"><ErrorBoundary key={loc.pathname}><Suspense fallback={<PageLoadingSkeleton />}><Routes><Route path="/" element={<Home/>}/><Route path="/search" element={<Search/>}/><Route path="/property/:id" element={<Property/>}/><Route path="/about" element={<About/>}/><Route path="/compare" element={<Compare/>}/><Route path="/wishlist" element={<Wishlist/>}/><Route path="/messages" element={<Messages />} /><Route path="/dashboard" element={<Dashboard/>}/><Route path="/help" element={<Help/>}/><Route path="/offers" element={<Offers/>}/><Route path="/list-your-property" element={<List/>}/><Route path="/policies/:slug" element={<Policy/>}/><Route path="/sign-in" element={<SignIn/>}/><Route path="/admin" element={<Admin/>}/><Route path="/owner" element={<Owner/>}/><Route path="/account" element={<Account/>}/><Route path="*" element={<div className="container-page py-20">Page not found. <Link to="/">Go home</Link></div>}/></Routes></Suspense></ErrorBoundary></main><Footer/><StayPlexAssistant /><Toaster/></>}
 createRoot(document.getElementById('root')).render(<QueryClientProvider client={qc}><BrowserRouter><AppStateProvider><App/></AppStateProvider></BrowserRouter></QueryClientProvider>);
